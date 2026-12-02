@@ -42,7 +42,8 @@
     }
 
     if (buttons.length > 0) {
-        selectChannel(buttons[0]); //TODO: use default value from the service layer since I might use different approach for default channel in the future
+        selectChannel(buttons[0]);
+        //TODO: use default value from the service layer since I might use different approach for default channel in the future
     }
 
     const panel = document.getElementById("realm-members");

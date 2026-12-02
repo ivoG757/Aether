@@ -1,4 +1,4 @@
-﻿using Aether.Services.Core.Contracts;
+using Aether.Services.Core.Contracts;
 using Aether.Services.Core.Data;
 using Aether.Web.ViewModels.Realm;
 using Microsoft.AspNetCore.Mvc;
@@ -14,6 +14,7 @@ namespace Aether.Web.Controllers
         {
             _realmService = realmService;
         }
+
         public async Task<IActionResult> In(Guid id, Guid? channelId)
         {
             var request = new GetChannelChatRequest

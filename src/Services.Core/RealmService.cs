@@ -1,4 +1,5 @@
-﻿using Aether.Data.Models;
+using Aether.Data.Models;
+using Aether.GCommon.Validation;
 using Aether.Data.Repositories.Contracts;
 using Aether.Services.Common.Validation;
 using Aether.Services.Core.Contracts;
@@ -50,7 +51,7 @@ namespace Aether.Services.Core
 
             Realm realm = new()
             {
-                Name = request.RealmName.Trim(),
+                Name = request.RealmName,
                 Description = request.Description?.Trim(),
                 Icon = request.Icon,
                 CreatedAt = DateTime.UtcNow,
@@ -87,6 +88,66 @@ namespace Aether.Services.Core
                 {
                     Status = ResponseStatus.GeneralError
                 };
+            }
+        }
+
+        public async Task<CreateCategoryResponse> CreateCategoryAsync(CreateCategoryRequest request, string userId)
+        {
+            //TODO: check user permission
+            //TODO: fix concurrency issue
+            string categoryName = request.CategoryName?.Trim() ?? string.Empty;
+
+            if (!AttributeValidator.IsValid(request, out var errors))
+            {
+                _logger.LogWarning("Create category request failed for user: {UserId} for realm: {RealmID} with errors: {Errors}",
+                    userId, request.RealmId, string.Join(", ", errors.ToList()));
+
+                return new CreateCategoryResponse { Status = ResponseStatus.InvalidRequest };
+            }
+
+            try
+            {
+                Realm? realm = await _realmRepository.All()
+                    .Include(r => r.Categories)
+                    .SingleOrDefaultAsync(r =>
+                        r.Id == request.RealmId &&
+                        r.Members.Any(m => m.UserId == userId && !m.IsDeleted));
+
+                if (realm is null)
+                {
+                    return new CreateCategoryResponse 
+                    {
+                        Status = ResponseStatus.NotFound
+                    };
+                }
+
+                int lastPosition = realm.Categories
+                    .Select(category => (int?)category.Position)
+                    .Max() ?? -1;
+
+                var category = new Category
+                {
+                    Name = categoryName,
+                    RealmId = realm.Id,
+                    Position = lastPosition + 1
+                };
+
+                realm.Categories.Add(category);
+                await _realmRepository.SaveChangesAsync();
+
+                return new CreateCategoryResponse
+                {
+                    Status = ResponseStatus.Success,
+                    CategoryId = category.Id
+                };
+            }
+            catch (Exception exception)
+            {
+                _logger.LogError(exception,
+                    "Failed to create category in realm {RealmId} for user {UserId}",
+                    request.RealmId, userId);
+
+                return new CreateCategoryResponse { Status = ResponseStatus.GeneralError };
             }
         }
 

@@ -1,10 +1,9 @@
-﻿using Aether.Data.Models;
-using Aether.Services.Core.Contracts;
+﻿using Aether.Services.Core.Contracts;
 using Aether.Services.Core.Data;
-using Aether.Services.Core.Data.Realm.Response;
 using Aether.Web.ViewModels.Category;
 using Aether.Web.ViewModels.Channels;
 using Aether.Web.ViewModels.Realm;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 
@@ -22,12 +21,7 @@ namespace Aether.Web.ViewComponents
         {
             var userId = HttpContext.User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-            if (string.IsNullOrEmpty(userId))
-            {
-                return Content("Sign in to view this realm.");
-            }
-
-            var response = await _realmService.GetStructureAsync(realmId, userId);
+            var response = await _realmService.GetStructureAsync(realmId, userId!);
 
             if (response.Status == ResponseStatus.NotFound)
             {

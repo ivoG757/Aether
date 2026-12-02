@@ -1,0 +1,23 @@
+@model Aether.Web.ViewModels.Category.CreateCategoryInputModel
+<dialog id="createCategoryModal" aria-labelledby="createCategoryTitle">
+
+    <h2 id="createCategoryTitle">Create a category</h2>
+
+    <form asp-controller="Categories" asp-action="Create" method="post">
+
+        <input asp-for="RealmId" type="hidden" />
+
+        <p id="createCategoryError" role="alert" hidden></p>
+
+        <div>
+            <label asp-for="CategoryName"></label>
+            <input asp-for="CategoryName" required autofocus />
+            <span asp-validation-for="CategoryName"></span>
+        </div>
+
+        <div>
+            <button type="button" id="cancelCreateCategory">Cancel</button>
+            <button type="submit" id="createCategorySubmit">Create category</button>
+        </div>
+    </form>
+</dialog>

@@ -1,4 +1,5 @@
 ﻿using Aether.Web.ViewModels.Channels;
+using Aether.Web.ViewModels.Realm;
 namespace Aether.Web.ViewModels.Category
 {
     public class CategoryViewModel

@@ -1,4 +1,4 @@
-﻿@using Aether.Web.ViewModels.Category
+@using Aether.Web.ViewModels.Category
 @model Aether.Web.ViewModels.Realm.RealmStructureViewModel
 
 <aside class="realm-tree" aria-labelledby="realm-name">
@@ -12,13 +12,22 @@
         <h2 id="realm-name">@Model.Name</h2>
 
     </header>
+    
+    <button type="button" id="openCreateCategory">Create a category</button>
+    
+    <partial name="~/Views/Realm/_CreateCategoryModal.cshtml"
+             model="new CreateCategoryInputModel { RealmId = Model.RealmId}" />
+    
+
     <div class="channel-category">
 
         @foreach (CategoryViewModel category in Model.Categories
         .OrderBy(c => c.Position)
         .ThenBy(c => c.Name))
         {
-            <details open> @*TODO: Add a way to collapse/expand categories and a way to sort channels properly*@
+            <details open> 
+                @*TODO: Add a way to collapse/expand categories and a way to sort channels properly*@
+
                 <summary>@category.Name</summary>
                 @foreach (var channel in category.ChannelsInOrder)
                 {
@@ -48,3 +57,4 @@
         }
     </div>
 </aside>
+
