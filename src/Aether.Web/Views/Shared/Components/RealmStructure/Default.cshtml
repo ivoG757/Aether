@@ -25,10 +25,11 @@
         .OrderBy(c => c.Position)
         .ThenBy(c => c.Name))
         {
-            <details open> 
-                @*TODO: Add a way to collapse/expand categories and a way to sort channels properly*@
+            <details class="category-details"> 
+                @*TODO:add a way to sort channels/categories properly*@
 
-                <summary>@category.Name</summary>
+                <summary data-category-context="@category.Id">@category.Name</summary>
+
                 @foreach (var channel in category.ChannelsInOrder)
                 {
                     if (channel is TextChannelNavigationItemViewModel text)
@@ -48,6 +49,7 @@
                 }
             </details>
         }
+
         @if (!Model.Categories.SelectMany(c => c.ChannelsInOrder).Any())
         {
             @if (!Model.Categories.Any())
@@ -55,6 +57,11 @@
                 <p>No channels yet.</p>
             }            
         }
+    </div>
+
+    <div id="category-menu" class="category-menu" role="group" aria-label="Category options" hidden>
+        <button type="button">Rename</button>
+        <button type="button">Delete</button>
     </div>
 </aside>
 

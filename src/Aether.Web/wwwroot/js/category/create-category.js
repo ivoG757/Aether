@@ -5,9 +5,13 @@
     const form = document.querySelector("#createCategoryModal form");
     const errorMessage = document.getElementById("createCategoryError");
 
+    const categoryNavItems = document.querySelectorAll(".category-nav-item");
+
     if (!modal || !openButton || !cancelButton || !form || !errorMessage) {
         return;
     }
+
+
 
     openButton.addEventListener("click", () => {
         modal.showModal();
@@ -19,8 +23,7 @@
 
     form.addEventListener("submit", async (event) => {
         event.preventDefault();
-        // event.stopPropagation();
-
+        
         errorMessage.textContent = "";
         errorMessage.hidden = true;
 
