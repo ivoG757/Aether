@@ -10,6 +10,9 @@ namespace Aether.Web.ViewModels.Category
         public Guid RealmId { get; set; }
 
         [Required]
+        public string ChannelType { get; set; } = null!;
+
+        [Required]
         [Display(Name = "Channel name")]
         [StringLength(ChannelValidationConstants.NameMaxLength,
            MinimumLength = ChannelValidationConstants.NameMinLength)]

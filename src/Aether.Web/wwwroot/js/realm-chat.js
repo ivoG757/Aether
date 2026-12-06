@@ -8,7 +8,10 @@
     const sendButton = document.getElementById("send-message");
     const messageContainer = document.getElementById("messages");
 
-    if (!tree || !workspace || !title || !chatStatus) {
+    const chatWorkspace = document.querySelector(".chat-workspace");
+    const initialChannelId = chatWorkspace?.dataset.channelId;
+
+    if (!tree || !workspace || !title || !chatStatus || !messageContainer) {
         console.error("The realm chat elements were not found.");
         return;
     }
@@ -18,32 +21,41 @@
     let activeChannelId = null;
 
     async function selectChannel(button) {
-        activeChannelId = button.dataset.textChannel;
+        const channelId = button.dataset.textChannel;
+        const channelName = button.querySelector(".channel-name")?.textContent.trim();
 
-        await loadMessages(realmId, activeChannelId)
+        if (!channelId || !channelName) {
+            return;
+        }
+
+        activeChannelId = channelId;
 
         for (const item of buttons) {
             item.removeAttribute("aria-current");
         }
 
         button.setAttribute("aria-current", "true");
-
-        const name = button.querySelector(".channel-name").textContent.trim();
-        title.textContent = "# " + name;
-        chatStatus.textContent = "Message history unavailable.";
+        title.textContent = "# " + channelName;
+        chatStatus.textContent = "Loading messages...";
+        messageContainer.replaceChildren();
 
         if (draft) {
-            draft.placeholder = "Message #" + name;
+            draft.placeholder = "Message #" + channelName;
         }
+
+        await loadMessages(realmId, channelId);
     }
 
     for (const button of buttons) {
         button.addEventListener("click", () => selectChannel(button));
     }
 
-    if (buttons.length > 0) {
-        selectChannel(buttons[0]);
-        //TODO: use default value from the service layer since I might use different approach for default channel in the future
+    const initialButton =
+        buttons.find(button => button.dataset.textChannel === initialChannelId)
+        ?? buttons[0];
+
+    if (initialButton) {
+        selectChannel(initialButton);
     }
 
     const panel = document.getElementById("realm-members");
@@ -119,23 +131,31 @@
             console.log("Status:", response.status);
             console.log("Content type:", response.headers.get("content-type"));
 
-            const body = await response.text();
-            console.log("Response body:", body);
-
             if (!response.ok) {
                 throw new Error(`GET failed with status ${response.status}`);
             }
 
-            const messages = JSON.parse(body);
-            console.log("Messages:", messages);
+            const messages = await response.json();
+
+            // A slower request for the previous channel must not overwrite this one.
+            if (activeChannelId !== channelId) {
+                return;
+            }
 
             for (const message of messages.slice().reverse()) {
                 messageContainer.append(createMessageElement(message));
             }
 
+            chatStatus.textContent = messages.length === 0
+                ? "No messages yet."
+                : "";
 
         } catch (error) {
             console.error("Could not load messages:", error);
+
+            if (activeChannelId === channelId) {
+                chatStatus.textContent = "Could not load messages.";
+            }
         }
     }
 

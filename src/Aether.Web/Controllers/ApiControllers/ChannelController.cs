@@ -1,4 +1,8 @@
 using Aether.Services.Core.Contracts;
+using Aether.Services.Core.Data;
+using Aether.Services.Core.Data.Channel;
+using Aether.Services.Core.Data.Channel.Request;
+using Aether.Services.Core.Data.Channel.Response;
 using Aether.Web.ViewModels.Category;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -21,6 +25,13 @@ namespace Aether.Web.Controllers.ApiControllers
         public async Task<IActionResult> CreateAsync(
             Guid realmId, Guid categoryId, [FromBody] CreateChannelInputModel input)
         {
+            if (!Enum.TryParse<ChannelType>(
+                input.ChannelType, ignoreCase: true,
+                out var channelType) || !Enum.IsDefined(channelType))
+            {
+                return BadRequest(new { error = "ChannelType must be Text or Voice." });
+            }
+
             string? userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
             if (string.IsNullOrWhiteSpace(userId))
@@ -28,24 +39,28 @@ namespace Aether.Web.Controllers.ApiControllers
                 return Unauthorized();
             }
 
-
-            return await _channelService.CreateChannelAsync(new Services.Core.Data.Channel.Request.CreateChannelRequest
+            var request = new CreateChannelRequest
             {
                 RealmId = realmId,
                 CategoryId = categoryId,
+                ChannelType = channelType,
                 ChannelName = input.ChannelName?.Trim() ?? string.Empty
-            }, userId) 
-                switch
+            };
+
+            CreateChannelResponse response = await _channelService.CreateChannelAsync(request, userId);
+            switch (response.Status)
             {
-                var response when response.Status == Services.Core.Data.ResponseStatus.Success =>
-                    StatusCode(StatusCodes.Status201Created, new { response.ChannelId }),
-                var response when response.Status == Services.Core.Data.ResponseStatus.InvalidRequest =>
-                    BadRequest(),
-                var response when response.Status == Services.Core.Data.ResponseStatus.NotFound =>
-                    NotFound(),
-                _ => StatusCode(StatusCodes.Status500InternalServerError)
-            }; // TODO: fix later, this is AI generated bullshit, but I don't want to make a new response type just for this. I should probably just return the channel id in the response,
-               // but that would require changing the service layer, which is a pain.
+                case ResponseStatus.Success:
+                    return RedirectToAction(nameof(RealmController.In), "Realm", 
+                        new { id = realmId, channelId = response.ChannelId });
+
+
+                case ResponseStatus.InvalidRequest: return BadRequest();
+
+                case ResponseStatus.NotFound: return NotFound();
+
+                default: return StatusCode(StatusCodes.Status500InternalServerError);
+            }
         }
     }
 }

@@ -45,9 +45,10 @@ async function submitCreateChannel(event) {
 
     const formData = new FormData(form);
     const channelName = String(formData.get("ChannelName") ?? "").trim();
+    const channelType = String(formData.get("ChannelType") ?? "").trim();
     const antiforgeryToken = formData.get("__RequestVerificationToken");
 
-    if (!channelName || !antiforgeryToken) {
+    if (!channelName || !channelType || !antiforgeryToken) {
         showError("The channel details are incomplete. Check them and try again.");
         return;
     }
@@ -63,7 +64,7 @@ async function submitCreateChannel(event) {
                 "Content-Type": "application/json",
                 "RequestVerificationToken": antiforgeryToken
             },
-            body: JSON.stringify({ channelName })
+            body: JSON.stringify({ channelName, channelType })
         });
 
         if (!response.ok) {
@@ -74,7 +75,12 @@ async function submitCreateChannel(event) {
         }
 
         modal.close();
-        window.location.reload();
+
+        if (response.redirected) {
+            window.location.assign(response.url);
+            return;
+        }
+
     } catch {
         showError("We couldn't reach the server. Please try again.");
     } finally {

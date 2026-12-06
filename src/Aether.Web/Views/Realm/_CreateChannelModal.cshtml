@@ -17,6 +17,23 @@
             <label asp-for="ChannelName"></label>
             <input asp-for="ChannelName" required autofocus />
             <span asp-validation-for="ChannelName"></span>
+
+            <fieldset>
+                <legend>Channel type</legend>
+
+                <div>
+                    <input asp-for="ChannelType" id="channelTypeText" type="radio" value="Text" required />
+                    <label for="channelTypeText">Text</label>
+                </div>
+
+                <div>
+                    <input asp-for="ChannelType" id="channelTypeVoice" type="radio" value="Voice" />
+                    <label for="channelTypeVoice">Voice</label>
+                </div>
+
+                <span asp-validation-for="ChannelType"></span>
+            </fieldset>
+
         </div>
 
         <div>
