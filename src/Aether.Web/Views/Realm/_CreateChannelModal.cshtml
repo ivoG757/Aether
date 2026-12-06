@@ -1,0 +1,27 @@
+﻿@model Aether.Web.ViewModels.Category.CreateChannelInputModel
+
+<dialog id="createChannelModal" aria-labelledby="createChannelTitle">
+
+    <h2 id="createChannelTitle">Create a channel</h2>
+
+    <form asp-controller="Channel"
+          asp-action="Create"
+          asp-route-realmId="@Model.RealmId"
+          asp-route-categoryId="@Model.CategoryId"
+          method="post">
+
+        <input asp-for="CategoryId" type="hidden" />
+        <p id="createChannelError" role="alert" hidden></p>
+
+        <div>
+            <label asp-for="ChannelName"></label>
+            <input asp-for="ChannelName" required autofocus />
+            <span asp-validation-for="ChannelName"></span>
+        </div>
+
+        <div>
+            <button type="button" id="cancelCreateChannel">Cancel</button>
+            <button type="submit" id="createChannelSubmit">Create channel</button>
+        </div>
+    </form>
+</dialog>

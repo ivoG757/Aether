@@ -11,6 +11,10 @@ builder.Services.ConfigureDatabase(builder.Configuration);
 builder.Services.ConfigureIdentity(builder.Configuration);
 
 builder.Services.AddControllersWithViews();
+builder.Services.AddAntiforgery(options =>
+{
+    options.HeaderName = "RequestVerificationToken";
+});
 
 builder.Services.RegisterRepositories(typeof(RealmRepository));
 builder.Services.RegisterServices(typeof(UserService));

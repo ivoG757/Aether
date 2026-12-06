@@ -3,9 +3,10 @@
 
     <h2 id="createCategoryTitle">Create a category</h2>
 
-    <form asp-controller="Categories" asp-action="Create" method="post">
-
-        <input asp-for="RealmId" type="hidden" />
+    <form asp-controller="Category"
+          asp-action="Create"
+          asp-route-realmId="@Model.RealmId"
+          method="post">
 
         <p id="createCategoryError" role="alert" hidden></p>
 

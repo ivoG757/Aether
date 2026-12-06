@@ -1,3 +1,7 @@
+import { openRenameModal } from "./category-rename.js";
+import { openCreateChannelModal } from "./create-channel.js";
+import { openDeleteCategoryModal } from "./category-delete.js";
+
 (() => {
     const categoryList = document.querySelector(".channel-category");
     const menu = document.getElementById("category-menu");
@@ -38,6 +42,7 @@
         menu.hidden = false;
 
         const bounds = categoryTitle.getBoundingClientRect();
+
         const pointerX = event.clientX || bounds.left;
         const pointerY = event.clientY || bounds.bottom;
         const margin = 8;
@@ -63,10 +68,42 @@
         }
     });
 
-    menu.addEventListener("click", event => {
-        if (event.target instanceof Element && event.target.closest("button")) {
-            closeMenu();
+    function handleCategoryAction(categoryId, clickedCategoryOption) {
+
+        switch(clickedCategoryOption) {
+            case "openRenameCategory":
+                openRenameModal(categoryId);
+                break;
+            case "openCreateChannel":
+                openCreateChannelModal(categoryId);
+                break;
+            case "openDeleteCategory":
+                openDeleteCategoryModal(categoryId);
+                break;
         }
+    }
+
+    menu.addEventListener("click", event => {
+
+        if (!(event.target instanceof Element)) {
+            return;
+        }
+
+        const button = event.target.closest("button");
+
+        if (!button) {
+            return;
+        }
+
+        const categoryId = menu.dataset.categoryId;
+
+        if (!categoryId) {
+            return;
+        }
+
+        closeMenu();
+
+        handleCategoryAction(categoryId, button.dataset.action);
     });
 
     categoryList.addEventListener("scroll", () => closeMenu());

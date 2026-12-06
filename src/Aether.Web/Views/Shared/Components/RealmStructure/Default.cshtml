@@ -60,8 +60,17 @@
     </div>
 
     <div id="category-menu" class="category-menu" role="group" aria-label="Category options" hidden>
-        <button type="button">Rename</button>
-        <button type="button">Delete</button>
+
+        <button type="button" data-action="openRenameCategory">Rename</button>
+        <partial name="~/Views/Realm/_RenameCategoryModal.cshtml" id="rename-category-modal" />
+
+        <button type="button" data-action="openCreateChannel">Add channel</button>
+
+        <button type="button" data-action="openDeleteCategory">Delete</button>
+        <partial name="~/Views/Realm/_DeleteCategoryModal.cshtml" id="delete-category-modal" />
     </div>
+
+    <partial name="~/Views/Realm/_CreateChannelModal.cshtml"
+             model="new CreateChannelInputModel { RealmId = Model.RealmId }" />
 </aside>
 

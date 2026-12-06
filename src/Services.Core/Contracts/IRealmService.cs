@@ -13,10 +13,6 @@ namespace Aether.Services.Core.Contracts
         /// <returns></returns>
         public Task<CreateRealmResponse> CreateAsync(CreateRealmRequest request, string userId);
 
-        /// <summary>
-        /// Creates a category in a realm accessible to the current user.
-        /// </summary>
-        public Task<CreateCategoryResponse> CreateCategoryAsync(CreateCategoryRequest request, string userId);
 
         /// <summary>
         /// Returns the channel structure of a realm

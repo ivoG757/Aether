@@ -11,13 +11,13 @@ namespace Aether.Web.Controllers.ApiControllers
     [ApiController]
     [Authorize]
     [Route("api/realms/{realmId:guid}/categories")]
-    public class CategoriesController : ControllerBase
+    public class CategoryController : ControllerBase
     {
-        private readonly IRealmService _realmService;
+        private readonly ICategoryService _categoryService;
 
-        public CategoriesController(IRealmService realmService)
+        public CategoryController(ICategoryService categoryService)
         {
-            _realmService = realmService;
+            _categoryService = categoryService;
         }
 
         [HttpPost]
@@ -31,7 +31,7 @@ namespace Aether.Web.Controllers.ApiControllers
                 return Unauthorized();
             }
 
-            var response = await _realmService.CreateCategoryAsync(new CreateCategoryRequest
+            var response = await _categoryService.CreateCategoryAsync(new CreateCategoryRequest
             {
                 RealmId = realmId,
                 CategoryName = input.CategoryName?.Trim() ?? string.Empty
