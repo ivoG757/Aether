@@ -4,7 +4,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Aether.Web.ViewModels.Category
 {
-    public class CreateCategoryInputModel : IRealmPageViewModels
+    public class CreateCategoryInputModel : IRealmPageViewModel
     {
         public Guid RealmId { get; set; }
 

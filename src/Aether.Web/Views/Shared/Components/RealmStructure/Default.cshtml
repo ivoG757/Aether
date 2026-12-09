@@ -67,10 +67,12 @@
         <button type="button" data-action="openCreateChannel">Add channel</button>
 
         <button type="button" data-action="openDeleteCategory">Delete</button>
-        <partial name="~/Views/Realm/_DeleteCategoryModal.cshtml" id="delete-category-modal" />
     </div>
 
+    <partial name="~/Views/Realm/_DeleteCategoryModal.cshtml"
+             model="new DeleteCategoryModalViewModel { RealmId = Model.RealmId }" />
+
     <partial name="~/Views/Realm/_CreateChannelModal.cshtml"
-             model="new CreateChannelInputModel { RealmId = Model.RealmId }" />
+            model="new CreateChannelInputModel { RealmId = Model.RealmId }" />
 </aside>
 

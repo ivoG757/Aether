@@ -22,7 +22,7 @@
 
     async function selectChannel(button) {
         const channelId = button.dataset.textChannel;
-        const channelName = button.querySelector(".channel-name")?.textContent.trim();
+        const channelName = button.querySelector(".channel-name")?.textContent;
 
         if (!channelId || !channelName) {
             return;
@@ -190,6 +190,7 @@
             draft.value = "";
 
             chatStatus.textContent = "Message sent. Message history is not displayed yet.";
+
         } catch (error) {
 
             console.error(error);

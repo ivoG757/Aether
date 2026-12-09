@@ -10,4 +10,8 @@
     <ProjectReference Include="..\Aether.GCommon\Aether.GCommon.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="Category\Response\" />
+  </ItemGroup>
+
 </Project>

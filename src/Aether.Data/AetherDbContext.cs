@@ -68,6 +68,7 @@ namespace Aether.Data
                     assignment.RealmId,
                     assignment.RoleId
                 })
+
                 //Matching the principal key of the Role entity to the composite foreign key in RealmUserRole to ensure that the realm has this role.
                 .HasPrincipalKey(role => new
                 {
@@ -75,6 +76,27 @@ namespace Aether.Data
                     role.Id
                 })
                 .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<Category>()
+                .HasMany(c => c.TextChannels)
+                .WithOne(m => m.Category)
+                .HasForeignKey(m => m.CategoryId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<Category>() 
+                .HasMany(c => c.VoiceChannels)
+                .WithOne(m => m.Category)
+                .HasForeignKey(m => m.CategoryId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // Configure the relationship between TextChannel and Message with cascade delete
+            //For now they have required relationship with category, but later I will make it optional TODO
+
+            modelBuilder.Entity<TextChannel>()
+                .HasMany(m => m.Messages)
+                .WithOne(msg => msg.TextChannel)
+                .HasForeignKey(msg => msg.TextChannelId)
+                .OnDelete(DeleteBehavior.Cascade);
         }
     }
 }

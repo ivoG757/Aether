@@ -1,6 +1,6 @@
 ﻿namespace Aether.Web.ViewModels.Realm
 {
-    public interface IRealmPageViewModels
+    public interface IRealmPageViewModel
     {
         public Guid RealmId { get; }
     }

@@ -1,7 +1,7 @@
 using Aether.GCommon.Validation;
 using System.ComponentModel.DataAnnotations;
 
-namespace Aether.Services.Core.Data.Realm.Request
+namespace Services.Core.Data.Category
 {
     public class CreateCategoryRequest
     {

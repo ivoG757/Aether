@@ -1,1 +1,16 @@
-﻿
+@model Aether.Web.ViewModels.Category.DeleteCategoryModalViewModel
+
+<dialog id="deleteCategoryModal" aria-labelledby="deleteCategoryTitle">
+    <h2 id="deleteCategoryTitle">Delete category</h2>
+    <p>Deleting this category will also permanently delete its text and voice channels and all messages in its text channels. This cannot be undone.</p>
+    <p id="deleteCategoryError" role="alert" hidden></p>
+
+    <form method="post" asp-antiforgery="true">
+        <input asp-for="CategoryId" id="CategoryId" type="hidden" />
+
+        <div>
+            <button type="button" id="cancelDeleteCategory">Cancel</button>
+            <button type="submit" id="deleteCategorySubmit">Delete category</button>
+        </div>
+    </form>
+</dialog>
