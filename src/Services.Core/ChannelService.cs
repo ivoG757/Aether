@@ -35,8 +35,6 @@ namespace Aether.Services.Core
             request.ChannelName = request.ChannelName?.Trim() ?? string.Empty;
 
             if (!AttributeValidator.IsValid(request, out var errors) ||
-                request.RealmId == Guid.Empty ||
-                request.CategoryId == Guid.Empty ||
                 !Enum.IsDefined(request.ChannelType) ||
                 string.IsNullOrWhiteSpace(userId))
             {

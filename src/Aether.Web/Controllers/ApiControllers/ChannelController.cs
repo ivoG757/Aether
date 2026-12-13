@@ -54,7 +54,12 @@ namespace Aether.Web.Controllers.ApiControllers
             switch (response.Status)
             {
                 case ResponseStatus.Success:
-                    return RedirectToAction(nameof(RealmController.In), "Realm", 
+                    if (channelType == ChannelType.Voice)
+                    {
+                        return RedirectToAction(nameof(RealmController.In), "Realm", new { id = realmId });
+                    }
+
+                    return RedirectToAction(nameof(RealmController.In), "Realm",
                         new { id = realmId, channelId = response.ChannelId });
 
 
@@ -64,6 +69,7 @@ namespace Aether.Web.Controllers.ApiControllers
 
                 case ResponseStatus.Forbidden:
                     return StatusCode(StatusCodes.Status403Forbidden);
+
 
                 default: return StatusCode(StatusCodes.Status500InternalServerError);
             }
