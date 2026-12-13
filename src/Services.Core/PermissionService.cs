@@ -55,7 +55,7 @@ namespace Aether.Services.Core
                 return ResponseStatus.NotFound;
             }
 
-            return access.IsOwner || access.HasPermission ? ResponseStatus.Success : ResponseStatus.Forbidden;
+            return (access.IsOwner || access.HasPermission) ? ResponseStatus.Success : ResponseStatus.Forbidden;
         }
     }
 }

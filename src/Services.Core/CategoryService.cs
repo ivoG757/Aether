@@ -35,6 +35,15 @@ namespace Aether.Services.Core
             CreateCategoryRequest request,
             string userId)
         {
+            if (request.RealmId == Guid.Empty ||
+                string.IsNullOrWhiteSpace(userId))
+            {
+                return new CreateCategoryResponse
+                {
+                    Status = ResponseStatus.InvalidRequest
+                };
+            }
+
             // TODO: handle concurrent category creation
             string categoryName = request.CategoryName?.Trim() ?? string.Empty;
             request.CategoryName = categoryName;
