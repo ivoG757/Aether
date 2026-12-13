@@ -22,6 +22,9 @@ namespace Aether.Web.Controllers.ApiControllers
             _channelService = channelService;
         }
         [HttpPost]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> CreateAsync(
             Guid realmId, Guid categoryId, [FromBody] CreateChannelInputModel input)
         {
@@ -58,6 +61,9 @@ namespace Aether.Web.Controllers.ApiControllers
                 case ResponseStatus.InvalidRequest: return BadRequest();
 
                 case ResponseStatus.NotFound: return NotFound();
+
+                case ResponseStatus.Forbidden:
+                    return StatusCode(StatusCodes.Status403Forbidden);
 
                 default: return StatusCode(StatusCodes.Status500InternalServerError);
             }

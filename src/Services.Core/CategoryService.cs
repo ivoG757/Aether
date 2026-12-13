@@ -1,5 +1,5 @@
 using Aether.Data.Models;
-using Aether.Data.Repositories;
+using Aether.Data.Models.Enums;
 using Aether.Data.Repositories.Contracts;
 using Aether.Services.Common.Validation;
 using Aether.Services.Core.Contracts;
@@ -17,40 +17,68 @@ namespace Aether.Services.Core
         private readonly ILogger<CategoryService> _logger;
         private readonly IRealmRepository _realmRepository;
         private readonly ICategoryRepository _categoryRepository;
+        private readonly IPermissionService _permissionService;
 
         public CategoryService(
-            IRealmRepository realmRepository, 
-            ILogger<CategoryService> logger, 
-            ICategoryRepository categoryRepository)
+            IRealmRepository realmRepository,
+            ICategoryRepository categoryRepository,
+            IPermissionService permissionService,
+            ILogger<CategoryService> logger)
         {
             _realmRepository = realmRepository;
             _categoryRepository = categoryRepository;
+            _permissionService = permissionService;
             _logger = logger;
         }
 
-        public async Task<CreateCategoryResponse> CreateCategoryAsync(CreateCategoryRequest request, string userId)
+        public async Task<CreateCategoryResponse> CreateCategoryAsync(
+            CreateCategoryRequest request,
+            string userId)
         {
-            // TODO: check user permission
-            // TODO: fix concurrency issue
+            // TODO: handle concurrent category creation
             string categoryName = request.CategoryName?.Trim() ?? string.Empty;
+            request.CategoryName = categoryName;
 
             if (!AttributeValidator.IsValid(request, out var errors))
             {
-                _logger.LogWarning("Create category request failed for user: {UserId} for realm: {RealmID} with errors: {Errors}",
-                    userId, request.RealmId, string.Join(", ", errors.ToList()));
+                _logger.LogWarning(
+                    "Create category request failed for user {UserId} in realm {RealmId}: {Errors}",
+                    userId,
+                    request.RealmId,
+                    string.Join(", ", errors.Select(error => error.ErrorMessage)));
 
-                return new CreateCategoryResponse { Status = ResponseStatus.InvalidRequest };
+                return new CreateCategoryResponse
+                {
+                    Status = ResponseStatus.InvalidRequest
+                };
             }
 
             try
             {
-                Realm? realm = await _realmRepository.All()
-                    .Include(r => r.Categories)
-                    .SingleOrDefaultAsync(r =>
-                        r.Id == request.RealmId &&
-                        r.Members.Any(m => m.UserId == userId && !m.IsDeleted));
+                ResponseStatus permissionStatus = await _permissionService.CheckRealmPermissionAsync(
+                    userId,
+                    request.RealmId,
+                    RealmPermission.ManageCategories);
 
-                if (realm is null)
+                if (permissionStatus != ResponseStatus.Success)
+                {
+                    return new CreateCategoryResponse
+                    {
+                        Status = permissionStatus
+                    };
+                }
+
+                var realmInfo = await _realmRepository
+                    .AllAsNoTracking()
+                    .Where(realm => realm.Id == request.RealmId)
+                    .Select(realm => new
+                    {
+                        RealmId = realm.Id,
+                        NextPosition = (realm.Categories.Select(category => (int?)category.Position).Max() ?? -1) + 1
+                    })
+                    .SingleOrDefaultAsync();
+
+                if (realmInfo is null)
                 {
                     return new CreateCategoryResponse
                     {
@@ -58,19 +86,15 @@ namespace Aether.Services.Core
                     };
                 }
 
-                int lastPosition = realm.Categories
-                    .Select(category => (int?)category.Position)
-                    .Max() ?? -1;
-
                 var category = new Category
                 {
                     Name = categoryName,
-                    RealmId = realm.Id,
-                    Position = lastPosition + 1
+                    RealmId = realmInfo.RealmId,
+                    Position = realmInfo.NextPosition
                 };
 
-                realm.Categories.Add(category);
-                await _realmRepository.SaveChangesAsync();
+                await _categoryRepository.AddAsync(category);
+                await _categoryRepository.SaveChangesAsync();
 
                 return new CreateCategoryResponse
                 {
@@ -80,42 +104,65 @@ namespace Aether.Services.Core
             }
             catch (Exception exception)
             {
-                _logger.LogError(exception,
-                    "Failed to create category in realm {RealmId} for user {UserId}",
-                    request.RealmId, userId);
+                _logger.LogError(exception, "Failed to create category in realm {RealmId} for user {UserId}", request.RealmId, userId);
 
-                return new CreateCategoryResponse { Status = ResponseStatus.GeneralError };
+                return new CreateCategoryResponse
+                {
+                    Status = ResponseStatus.GeneralError
+                };
             }
         }
 
-        public async Task<ResponseStatus> DeleteCategoryAsync(DeleteCategoryRequest request, string userId)
+        public async Task<ResponseStatus> DeleteCategoryAsync(
+            DeleteCategoryRequest request,
+            string userId)
         {
-            // TODO: implement permission check for roles
-            //TODO: fix concurrency issue
-            int deletedCount = 0;
+            if (request.RealmId == Guid.Empty ||
+                request.CategoryId == Guid.Empty ||
+                string.IsNullOrWhiteSpace(userId))
+            {
+                return ResponseStatus.InvalidRequest;
+            }
+
             try
             {
-                deletedCount = await _categoryRepository.All()
-                    .Where(c => c.RealmId == request.RealmId)
-                    .Where(c => c.Id == request.CategoryId)
-                    .Where(c => c.Realm.OwnerId == userId)
-                    .ExecuteDeleteAsync();
+                ResponseStatus permissionStatus = await _permissionService.CheckRealmPermissionAsync(
+                    userId,
+                    request.RealmId,
+                    RealmPermission.ManageCategories);
+
+                if (permissionStatus != ResponseStatus.Success)
+                {
+                    return permissionStatus;
+                }
+
+                Category? category = await _categoryRepository
+                    .All()
+                    .SingleOrDefaultAsync(category =>
+                    category.Id == request.CategoryId &&
+                    category.RealmId == request.RealmId);
+
+                if (category is null)
+                {
+                    return ResponseStatus.NotFound;
+                }
+
+                _categoryRepository.Remove(category);
+                int deletedCount = await _categoryRepository.SaveChangesAsync();
+
+                return deletedCount > 0 ? ResponseStatus.Success : ResponseStatus.NotFound;
             }
-            catch (Exception ex)
+            catch (Exception exception)
             {
-                _logger.LogError(ex,
+                _logger.LogError(
+                    exception,
                     "Failed to delete category {CategoryId} in realm {RealmId} for user {UserId}",
-                    request.CategoryId, request.RealmId, userId);
+                    request.CategoryId,
+                    request.RealmId,
+                    userId);
 
                 return ResponseStatus.GeneralError;
             }
-
-            if (deletedCount > 0)
-            {
-                return ResponseStatus.Success;
-            }
-
-            return ResponseStatus.NotFound; //TODO: differentiate between not found and permission denied
         }
     }
 }

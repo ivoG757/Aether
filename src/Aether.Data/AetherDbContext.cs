@@ -1,13 +1,17 @@
-﻿using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Aether.Data.Models;
+
 namespace Aether.Data
 {
-    public class AetherDbContext(DbContextOptions<AetherDbContext> options) : IdentityDbContext<ApplicationUser>(options)
+    public class AetherDbContext(DbContextOptions<AetherDbContext> options)
+        : IdentityDbContext<ApplicationUser>(options)
     {
         public DbSet<Realm> Realms { get; set; }
+        public DbSet<BaseChannel> Channels { get; set; }
         public DbSet<TextChannel> TextChannels { get; set; }
         public DbSet<VoiceChannel> VoiceChannels { get; set; }
+        public DbSet<ChannelPermission> ChannelPermissions { get; set; }
         public DbSet<Message> Messages { get; set; }
         public DbSet<RealmUser> RealmUsers { get; set; }
         public DbSet<Role> RealmRoles { get; set; }
@@ -34,21 +38,21 @@ namespace Aether.Data
                 .HasOne(realm => realm.Owner)
                 .WithMany()
                 .HasForeignKey(realm => realm.OwnerId)
-                .OnDelete(DeleteBehavior.Restrict);
+                .OnDelete(DeleteBehavior.Restrict); // Prevents deleting a user if they own any realms.
 
             modelBuilder.Entity<Realm>()
                 .HasIndex(realm => realm.InviteCode)
-                .IsUnique();
+                .IsUnique(); //TODO
 
             modelBuilder.Entity<RealmUser>()
-                .HasKey(ru => new { ru.RealmId, ru.UserId });
+                .HasKey(membership => new { membership.RealmId, membership.UserId });
 
             modelBuilder.Entity<RealmUserRole>()
-                .HasKey(rur => new 
-                { 
-                    rur.RealmId,
-                    rur.UserId,
-                    rur.RoleId
+                .HasKey(assignment => new
+                {
+                    assignment.RealmId,
+                    assignment.UserId,
+                    assignment.RoleId
                 });
 
             modelBuilder.Entity<RealmUserRole>()
@@ -68,8 +72,6 @@ namespace Aether.Data
                     assignment.RealmId,
                     assignment.RoleId
                 })
-
-                //Matching the principal key of the Role entity to the composite foreign key in RealmUserRole to ensure that the realm has this role.
                 .HasPrincipalKey(role => new
                 {
                     role.RealmId,
@@ -78,24 +80,61 @@ namespace Aether.Data
                 .OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<Category>()
-                .HasMany(c => c.TextChannels)
-                .WithOne(m => m.Category)
-                .HasForeignKey(m => m.CategoryId)
+                .HasMany(category => category.Channels)
+                .WithOne(channel => channel.Category)
+                .HasForeignKey(channel => new
+                {
+                    channel.RealmId,
+                    channel.CategoryId
+                })
+                .HasPrincipalKey(category => new
+                {
+                    category.RealmId,
+                    category.Id
+                })
                 .OnDelete(DeleteBehavior.Cascade);
 
-            modelBuilder.Entity<Category>() 
-                .HasMany(c => c.VoiceChannels)
-                .WithOne(m => m.Category)
-                .HasForeignKey(m => m.CategoryId)
+            modelBuilder.Entity<ChannelPermission>()
+                .HasOne(permission => permission.Channel)
+                .WithMany(channel => channel.PermissionOverrides)
+                .HasForeignKey(permission => new
+                {
+                    permission.RealmId,
+                    permission.ChannelId
+                })
+                .HasPrincipalKey(channel => new
+                {
+                    channel.RealmId,
+                    channel.Id
+                })
                 .OnDelete(DeleteBehavior.Cascade);
 
-            // Configure the relationship between TextChannel and Message with cascade delete
-            //For now they have required relationship with category, but later I will make it optional TODO
+            modelBuilder.Entity<ChannelPermission>()
+                .HasOne(permission => permission.Role)
+                .WithMany(role => role.ChannelPermissions)
+                .HasForeignKey(permission => new
+                {
+                    permission.RealmId,
+                    permission.RoleId
+                })
+                .HasPrincipalKey(role => new
+                {
+                    role.RealmId,
+                    role.Id
+                })
+                // Remove a role's override rows explicitly before deleting it
+                // This avoids a second database cascade path from Realm
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<ChannelPermission>()
+                .ToTable(table => table.HasCheckConstraint(
+                    "CK_ChannelPermissions_Allow_Deny_Disjoint",
+                    "([AllowedPermissions] & [DeniedPermissions]) = 0")); // Ensures that permissions are not contradicting
 
             modelBuilder.Entity<TextChannel>()
-                .HasMany(m => m.Messages)
-                .WithOne(msg => msg.TextChannel)
-                .HasForeignKey(msg => msg.TextChannelId)
+                .HasMany(channel => channel.Messages)
+                .WithOne(message => message.TextChannel)
+                .HasForeignKey(message => message.TextChannelId)
                 .OnDelete(DeleteBehavior.Cascade);
         }
     }

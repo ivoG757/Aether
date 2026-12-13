@@ -125,6 +125,7 @@ namespace Aether.Services.Core
             {
                 var currentUser = await _channelRepository
                     .AllAsNoTracking()
+                    .OfType<TextChannel>()
                     .Where(c => 
                     c.Id == request.ChannelId &&
                     c.Category.RealmId == request.RealmId)

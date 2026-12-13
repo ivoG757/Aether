@@ -1,16 +1,14 @@
-﻿namespace Aether.Services.Core.Data.User.Request
+namespace Aether.Services.Core.Data.User.Request
 {
     public class GetJoinedRealmsRequest
     {
-        public string UserId { get; set; } = null!;
-
         /// <summary>
-        /// Number of Realms you want to retrieve. Defaults to 10.
+        /// The number of realms to return. Defaults to 10.
         /// </summary>
         public int Take { get; set; } = 10;
 
         /// <summary>
-        /// Number of Realms you want to skip. Defaults to 0.
+        /// The number of realms to skip. Defaults to 0.
         /// </summary>
         public int Skip { get; set; } = 0;
     }

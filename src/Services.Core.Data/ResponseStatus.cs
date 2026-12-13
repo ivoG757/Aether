@@ -6,5 +6,6 @@
         InvalidRequest = 1,
         NotFound = 2,
         GeneralError = 4,
+        Forbidden = 5,
     }
 }

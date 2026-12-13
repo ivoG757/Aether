@@ -107,16 +107,26 @@ namespace Aether.Data.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
-            modelBuilder.Entity("Aether.Data.Models.Category", b =>
+            modelBuilder.Entity("Aether.Data.Models.BaseChannel", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid>("CategoryId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Discriminator")
+                        .IsRequired()
+                        .HasMaxLength(13)
+                        .HasColumnType("nvarchar(13)");
+
+                    b.Property<string>("Icon")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<int>("Position")
                         .HasColumnType("int");
@@ -126,9 +136,64 @@ namespace Aether.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("RealmId");
+                    b.HasIndex("RealmId", "CategoryId");
+
+                    b.ToTable("Channels");
+
+                    b.HasDiscriminator<string>("Discriminator").HasValue("BaseChannel");
+
+                    b.UseTphMappingStrategy();
+                });
+
+            modelBuilder.Entity("Aether.Data.Models.Category", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("RealmId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
 
                     b.ToTable("Category");
+                });
+
+            modelBuilder.Entity("Aether.Data.Models.ChannelPermission", b =>
+                {
+                    b.Property<Guid>("ChannelId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("RoleId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("AllowedPermissions")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DeniedPermissions")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("RealmId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("ChannelId", "RoleId");
+
+                    b.HasIndex("RealmId", "ChannelId");
+
+                    b.HasIndex("RealmId", "RoleId");
+
+                    b.ToTable("ChannelPermissions", t =>
+                        {
+                            t.HasCheckConstraint("CK_ChannelPermissions_Allow_Deny_Disjoint", "([AllowedPermissions] & [DeniedPermissions]) = 0");
+                        });
                 });
 
             modelBuilder.Entity("Aether.Data.Models.Message", b =>
@@ -266,70 +331,15 @@ namespace Aether.Data.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int>("Permissions")
+                        .HasColumnType("int");
+
                     b.Property<Guid>("RealmId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
                     b.ToTable("RealmRoles");
-                });
-
-            modelBuilder.Entity("Aether.Data.Models.TextChannel", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("CategoryId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("Description")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("Icon")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<int>("Position")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("CategoryId");
-
-                    b.ToTable("TextChannels");
-                });
-
-            modelBuilder.Entity("Aether.Data.Models.VoiceChannel", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("CategoryId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("Description")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("Icon")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<int>("Position")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("CategoryId");
-
-                    b.ToTable("VoiceChannels");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
@@ -469,6 +479,35 @@ namespace Aether.Data.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("Aether.Data.Models.TextChannel", b =>
+                {
+                    b.HasBaseType("Aether.Data.Models.BaseChannel");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasDiscriminator().HasValue("TextChannel");
+                });
+
+            modelBuilder.Entity("Aether.Data.Models.VoiceChannel", b =>
+                {
+                    b.HasBaseType("Aether.Data.Models.BaseChannel");
+
+                    b.HasDiscriminator().HasValue("VoiceChannel");
+                });
+
+            modelBuilder.Entity("Aether.Data.Models.BaseChannel", b =>
+                {
+                    b.HasOne("Aether.Data.Models.Category", "Category")
+                        .WithMany("Channels")
+                        .HasForeignKey("RealmId", "CategoryId")
+                        .HasPrincipalKey("RealmId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Category");
+                });
+
             modelBuilder.Entity("Aether.Data.Models.Category", b =>
                 {
                     b.HasOne("Aether.Data.Models.Realm", "Realm")
@@ -478,6 +517,27 @@ namespace Aether.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Realm");
+                });
+
+            modelBuilder.Entity("Aether.Data.Models.ChannelPermission", b =>
+                {
+                    b.HasOne("Aether.Data.Models.BaseChannel", "Channel")
+                        .WithMany("PermissionOverrides")
+                        .HasForeignKey("RealmId", "ChannelId")
+                        .HasPrincipalKey("RealmId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Aether.Data.Models.Role", "Role")
+                        .WithMany("ChannelPermissions")
+                        .HasForeignKey("RealmId", "RoleId")
+                        .HasPrincipalKey("RealmId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Channel");
+
+                    b.Navigation("Role");
                 });
 
             modelBuilder.Entity("Aether.Data.Models.Message", b =>
@@ -560,28 +620,6 @@ namespace Aether.Data.Migrations
                     b.Navigation("Realm");
                 });
 
-            modelBuilder.Entity("Aether.Data.Models.TextChannel", b =>
-                {
-                    b.HasOne("Aether.Data.Models.Category", "Category")
-                        .WithMany("TextChannels")
-                        .HasForeignKey("CategoryId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Category");
-                });
-
-            modelBuilder.Entity("Aether.Data.Models.VoiceChannel", b =>
-                {
-                    b.HasOne("Aether.Data.Models.Category", "Category")
-                        .WithMany("VoiceChannels")
-                        .HasForeignKey("CategoryId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Category");
-                });
-
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -638,11 +676,14 @@ namespace Aether.Data.Migrations
                     b.Navigation("Realms");
                 });
 
+            modelBuilder.Entity("Aether.Data.Models.BaseChannel", b =>
+                {
+                    b.Navigation("PermissionOverrides");
+                });
+
             modelBuilder.Entity("Aether.Data.Models.Category", b =>
                 {
-                    b.Navigation("TextChannels");
-
-                    b.Navigation("VoiceChannels");
+                    b.Navigation("Channels");
                 });
 
             modelBuilder.Entity("Aether.Data.Models.Realm", b =>
@@ -661,6 +702,8 @@ namespace Aether.Data.Migrations
 
             modelBuilder.Entity("Aether.Data.Models.Role", b =>
                 {
+                    b.Navigation("ChannelPermissions");
+
                     b.Navigation("RealmUsers");
                 });
 

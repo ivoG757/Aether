@@ -1,19 +1,21 @@
 <Solution>
   <Folder Name="/Core/">
-    <Project Path="Services.Common/Aether.Services.Common.csproj" />
-    <Project Path="Services.Core.Data/Services.Core.Data.csproj" Id="0b9725ba-145f-4b38-8e9d-fd6c71b73493" />
-    <Project Path="Services.Core/Aether.Services.Core.csproj" />
+    <Project Path="D:/Projects/Aether/src/Services.Common/Aether.Services.Common.csproj" />
+    <Project Path="D:/Projects/Aether/src/Services.Core.Data/Services.Core.Data.csproj" Id="0b9725ba-145f-4b38-8e9d-fd6c71b73493" />
+    <Project Path="D:/Projects/Aether/src/Services.Core/Aether.Services.Core.csproj" />
   </Folder>
   <Folder Name="/Data/">
-    <Project Path="Aether.Data.Common/Aether.Data.Common.csproj" />
-    <Project Path="Aether.Data.Models/Aether.Data.Models.csproj" />
-    <Project Path="Aether.Data/Aether.Data.csproj" />
+    <Project Path="D:/Projects/Aether/src/Aether.Data.Common/Aether.Data.Common.csproj" />
+    <Project Path="D:/Projects/Aether/src/Aether.Data.Models/Aether.Data.Models.csproj" />
+    <Project Path="D:/Projects/Aether/src/Aether.Data/Aether.Data.csproj" />
   </Folder>
-  <Folder Name="/Tests/" />
+  <Folder Name="/Tests/">
+    <Project Path="D:/Projects/Aether/src/Aether.Services.Core.Tests/Aether.Services.Core.Tests.csproj" Id="747b0967-740e-4d61-bd33-6404d4221ccc" />
+  </Folder>
   <Folder Name="/Web/">
-    <Project Path="Aether.Web/Aether.Web.csproj" />
-    <Project Path="Web.Infrastructure/Web.Infrastructure.csproj" />
-    <Project Path="Web.ViewModels/Web.ViewModels.csproj" />
+    <Project Path="D:/Projects/Aether/src/Aether.Web/Aether.Web.csproj" />
+    <Project Path="D:/Projects/Aether/src/Web.Infrastructure/Web.Infrastructure.csproj" />
+    <Project Path="D:/Projects/Aether/src/Web.ViewModels/Web.ViewModels.csproj" />
   </Folder>
-  <Project Path="Aether.GCommon/Aether.GCommon.csproj" Id="63e20470-a1f0-4e77-9699-a41005bf6599" />
+  <Project Path="D:/Projects/Aether/src/Aether.GCommon/Aether.GCommon.csproj" Id="63e20470-a1f0-4e77-9699-a41005bf6599" />
 </Solution>

@@ -105,10 +105,7 @@ namespace Aether.Services.Core
                 Realm? realm = await _realmRepository
                     .AllAsNoTracking()
                     .AsSplitQuery()
-                    .Include(r => r.Categories)
-                    .ThenInclude(c => c.TextChannels)
-                    .Include(r => r.Categories)
-                    .ThenInclude(c => c.VoiceChannels)
+                    .Include(r => r.Categories).ThenInclude(c => c.Channels)
                     .SingleOrDefaultAsync(r =>
                     r.Id == realmId &&
                     r.Members.Any(m => m.UserId == userId && !m.IsDeleted));
@@ -133,7 +130,7 @@ namespace Aether.Services.Core
                         Name = category.Name,
                         Position = category.Position,
 
-                        TextChannelNavigationItems = category.TextChannels
+                        TextChannelNavigationItems = category.Channels.OfType<TextChannel>()
                         .Select(c => new TextChannelNavigationItemResponse
                         {
                             Id = c.Id,
@@ -142,7 +139,7 @@ namespace Aether.Services.Core
                             Position = c.Position
                         }).ToList(),
 
-                        VoiceChannelNavigationItems = category.VoiceChannels
+                        VoiceChannelNavigationItems = category.Channels.OfType<VoiceChannel>()
                         .Select(c => new VoiceChannelNavigationItemResponse
                         {
                             Id = c.Id,
@@ -187,7 +184,7 @@ namespace Aether.Services.Core
                     .Select(r => new
                     {
                         Channel = r.Categories
-                        .SelectMany(c => c.TextChannels)
+                        .SelectMany(c => c.Channels.OfType<TextChannel>())
                         .Where(channel =>
                         !request.ChannelId.HasValue ||
                         channel.Id == request.ChannelId.Value)

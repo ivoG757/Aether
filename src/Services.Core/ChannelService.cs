@@ -1,4 +1,5 @@
 using Aether.Data.Models;
+using Aether.Data.Models.Enums;
 using Aether.Data.Repositories.Contracts;
 using Aether.Services.Common.Validation;
 using Aether.Services.Core.Contracts;
@@ -15,120 +16,114 @@ namespace Aether.Services.Core
     {
         private readonly ILogger<ChannelService> _logger;
         private readonly ICategoryRepository _categoryRepository;
+        private readonly IPermissionService _permissionService;
+
         public ChannelService(
             ICategoryRepository categoryRepository,
+            IPermissionService permissionService,
             ILogger<ChannelService> logger)
         {
             _categoryRepository = categoryRepository;
+            _permissionService = permissionService;
             _logger = logger;
         }
-        public async Task<CreateChannelResponse> CreateChannelAsync(CreateChannelRequest request, string userId)
+
+        public async Task<CreateChannelResponse> CreateChannelAsync(
+            CreateChannelRequest request,
+            string userId)
         {
-            if (!AttributeValidator.IsValid(request, out var errors))
+            request.ChannelName = request.ChannelName?.Trim() ?? string.Empty;
+
+            if (!AttributeValidator.IsValid(request, out var errors) ||
+                request.RealmId == Guid.Empty ||
+                request.CategoryId == Guid.Empty ||
+                !Enum.IsDefined(request.ChannelType) ||
+                string.IsNullOrWhiteSpace(userId))
             {
-                _logger.LogWarning("Invalid channel creation request: {Errors}",
+                _logger.LogWarning(
+                    "Invalid channel creation request for realm {RealmId}, category {CategoryId}, user {UserId}: {Errors}",
+                    request.RealmId,
+                    request.CategoryId,
+                    userId,
                     string.Join("; ", errors.Select(error => error.ErrorMessage)));
-                return new CreateChannelResponse()
+
+                return new CreateChannelResponse
                 {
                     Status = ResponseStatus.InvalidRequest
                 };
             }
 
-            if(string.IsNullOrEmpty(userId))
-            {
-                _logger.LogWarning("Invalid channel creation request: User ID is null or empty");
-                return new CreateChannelResponse()
-                {
-                    Status = ResponseStatus.InvalidRequest
-                };
-            }
-
-            Category? category = null;
             try
             {
-                category = await _categoryRepository.All()
-                    .Where(c =>
-                        c.Id == request.CategoryId &&
-                        c.RealmId == request.RealmId &&
-                        c.Realm.OwnerId == userId) // TODO: add checks for permissions
-                    .Include(c => c.TextChannels)
-                    .Include(c => c.VoiceChannels)
-                    .AsSplitQuery()
-                    .FirstOrDefaultAsync();
-            }
-            catch(Exception ex)
-            {
-                _logger.LogError(ex, "Error occurred while fetching category for channel creation.");
+                ResponseStatus permissionStatus = await _permissionService.CheckRealmPermissionAsync(
+                    userId,
+                    request.RealmId,
+                    RealmPermission.ManageChannels);
 
-                return new CreateChannelResponse()
+                if (permissionStatus != ResponseStatus.Success)
+                {
+                    return new CreateChannelResponse
+                    {
+                        Status = permissionStatus
+                    };
+                }
+
+                var categoryInfo = await _categoryRepository.All()
+                    .Where(category => 
+                    category.Id == request.CategoryId && 
+                    category.RealmId == request.RealmId)
+                    .Select(category => new
+                    {
+                        Category = category,
+                        NextPosition = (category.Channels.Select(channel => (int?)channel.Position).Max() ?? -1) + 1
+                    })
+                    .SingleOrDefaultAsync();
+
+                if (categoryInfo is null)
+                {
+                    return new CreateChannelResponse
+                    {
+                        Status = ResponseStatus.NotFound
+                    };
+                }
+
+                BaseChannel channel = request.ChannelType switch
+                {
+                    ChannelType.Text => new TextChannel(),
+                    ChannelType.Voice => new VoiceChannel(),
+                    _ => throw new InvalidOperationException("Unsupported channel type.")
+                };
+
+                channel.Name = request.ChannelName;
+                channel.Icon = null;
+                channel.Position = categoryInfo.NextPosition;
+                channel.RealmId = categoryInfo.Category.RealmId;
+                channel.CategoryId = categoryInfo.Category.Id;
+                channel.Category = categoryInfo.Category;
+
+                categoryInfo.Category.Channels.Add(channel);
+                await _categoryRepository.SaveChangesAsync();
+
+                return new CreateChannelResponse
+                {
+                    ChannelId = channel.Id,
+                    Status = ResponseStatus.Success
+                };
+            }
+            catch (Exception exception)
+            {
+                _logger.LogError(
+                    exception,
+                    "Failed to create channel in realm {RealmId}, category {CategoryId}, for user {UserId}",
+                    request.RealmId,
+                    request.CategoryId,
+                    userId);
+
+                return new CreateChannelResponse
                 {
                     Status = ResponseStatus.GeneralError
                 };
             }
-
-            if(category is null)
-            {
-                _logger.LogWarning("Invalid channel creation request: Category not found for RealmId {RealmId} and CategoryId {CategoryId}", request.RealmId, request.CategoryId);
-
-                return new CreateChannelResponse()
-                {
-                    Status = ResponseStatus.NotFound
-                };
-            }
-
-            int nextPosition = category.TextChannels
-                .Select(channel => channel.Position)
-                .Concat(category.VoiceChannels.Select(channel => channel.Position))
-                .DefaultIfEmpty(-1)
-                .Max() + 1;
-
-            string channelName = request.ChannelName.Trim();
-
-            TextChannel? createdTextChannel = null;
-            VoiceChannel? createdVoiceChannel = null;
-
-            switch (request.ChannelType)
-            {
-                case ChannelType.Text:
-                    createdTextChannel = new TextChannel
-                    {
-                        Name = channelName,
-                        Icon = null,
-                        Position = nextPosition
-                    };
-
-                    category.TextChannels.Add(createdTextChannel);
-                    break;
-
-                case ChannelType.Voice:
-                    createdVoiceChannel = new VoiceChannel
-                    {
-                        Name = channelName,
-                        Icon = null,
-                        Position = nextPosition
-                    };
-
-                    category.VoiceChannels.Add(createdVoiceChannel);
-                    break;
-
-                default: 
-                    return new CreateChannelResponse
-                    {
-                        Status = ResponseStatus.InvalidRequest
-                    };
-            }
-
-            await _categoryRepository.SaveChangesAsync();
-
-            Guid channelId = createdTextChannel?.Id
-                ?? createdVoiceChannel?.Id
-                ?? throw new InvalidOperationException("The channel was not created.");
-
-            return new CreateChannelResponse
-            {
-                ChannelId = channelId,
-                Status = ResponseStatus.Success
-            };
         }
     }
 }

@@ -49,6 +49,7 @@ namespace Aether.Web.Controllers.ApiControllers
                     new { response.CategoryId }),
                 ResponseStatus.InvalidRequest => BadRequest(),
                 ResponseStatus.NotFound => NotFound(),
+                ResponseStatus.Forbidden => StatusCode(StatusCodes.Status403Forbidden),
                 _ => StatusCode(StatusCodes.Status500InternalServerError)
             };
         }
@@ -57,7 +58,7 @@ namespace Aether.Web.Controllers.ApiControllers
         [Route("{categoryId:guid}")]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        //[ProducesResponseType(StatusCodes.Status403Forbidden)] TODO
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -80,6 +81,7 @@ namespace Aether.Web.Controllers.ApiControllers
                 ResponseStatus.Success => NoContent(),
                 ResponseStatus.InvalidRequest => BadRequest(),
                 ResponseStatus.NotFound => NotFound(),
+                ResponseStatus.Forbidden => StatusCode(StatusCodes.Status403Forbidden),
                 _ => StatusCode(StatusCodes.Status500InternalServerError)
             };
         }

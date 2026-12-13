@@ -15,7 +15,7 @@ namespace Aether.Services.Core
         {
             _realmUserRepository = realmUserRepository;
         }
-        public async Task<IReadOnlyCollection<JoinedRealmsResponse>> GetJoinedRealmsInfoAsync(GetJoinedRealmsRequest request)
+        public async Task<IReadOnlyCollection<JoinedRealmsResponse>> GetJoinedRealmsInfoAsync(GetJoinedRealmsRequest request, string userId)
         {
             int skip = Math.Max(request.Skip, 0);
             int take = Math.Clamp(request.Take, 1, 50);
@@ -23,7 +23,7 @@ namespace Aether.Services.Core
             return await _realmUserRepository
                 .AllAsNoTracking()
                 .Where(membership => 
-                membership.UserId == request.UserId && !membership.IsDeleted)
+                membership.UserId == userId && !membership.IsDeleted)
 
                 .OrderBy(membership => membership.JoinedAt)
                 .Skip(skip)

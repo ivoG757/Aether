@@ -29,12 +29,11 @@ namespace Aether.Web.Controllers
 
             GetJoinedRealmsRequest request = new()
             {
-                UserId = GetUserId(),
                 Skip = (page - 1) * pageSize,
                 Take = pageSize
             };
 
-            IReadOnlyCollection<JoinedRealmsResponse> realms = await _userService.GetJoinedRealmsInfoAsync(request);
+            IReadOnlyCollection<JoinedRealmsResponse> realms = await _userService.GetJoinedRealmsInfoAsync(request, GetUserId());
 
             DashboardViewModel viewModel = new()
             {
