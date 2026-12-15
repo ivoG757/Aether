@@ -17,12 +17,12 @@ namespace Aether.Services.Core
     public class MessageService : IMessageService
     {
         private readonly IMessageRepository _messageRepository;
-        private readonly ITextChannelRepository _channelRepository;
+        private readonly IChannelRepository _channelRepository;
         private readonly ILogger<MessageService> _logger;
 
         public MessageService(
             IMessageRepository messageRepository,
-            ITextChannelRepository channelRepository,
+            IChannelRepository channelRepository,
             ILogger<MessageService> logger)
         {
             _logger = logger;

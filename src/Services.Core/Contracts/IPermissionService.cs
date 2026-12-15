@@ -22,5 +22,17 @@ namespace Aether.Services.Core.Contracts
             string userId,
             Guid realmId,
             RealmPermission permission);
+
+        Task<ResponseStatus> CheckChannelPermissionPerRoleAsync(
+            string userId,
+            Guid ChannelId,
+            Guid realmId,
+            RealmPermission permission);
+
+        Task<ResponseStatus> CheckChannelPermissionAggregateAsync(
+            string userId,
+            Guid ChannelId,
+            Guid realmId,
+            RealmPermission permission);
     }
 }

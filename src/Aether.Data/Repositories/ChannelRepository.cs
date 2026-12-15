@@ -4,9 +4,9 @@ using Aether.Data.Repositories.Contracts;
 
 namespace Aether.Data.Repositories
 {
-    public class TextChannelRepository : BaseRepository<TextChannel>, ITextChannelRepository
+    public class ChannelRepository : BaseRepository<BaseChannel>, IChannelRepository
     {
-        public TextChannelRepository(AetherDbContext context) : base(context)
+        public ChannelRepository(AetherDbContext context) : base(context)
         {
         }
     }

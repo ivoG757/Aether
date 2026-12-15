@@ -3,7 +3,7 @@ using Aether.Data.Repositories.Contracts.Common;
 
 namespace Aether.Data.Repositories.Contracts
 {
-    public interface ITextChannelRepository : IRepository<TextChannel>
+    public interface IChannelRepository : IRepository<BaseChannel>
     {
     }
 }
