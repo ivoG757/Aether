@@ -46,6 +46,7 @@ namespace Aether.Web.Controllers.ApiControllers
             {
                 ResponseStatus.Success => Ok(response.Messages),
                 ResponseStatus.InvalidRequest => BadRequest(),
+                ResponseStatus.Forbidden => Forbid(),
                 ResponseStatus.NotFound => NotFound(),
                 ResponseStatus.GeneralError => 
                 StatusCode(StatusCodes.Status500InternalServerError),
@@ -87,6 +88,7 @@ namespace Aether.Web.Controllers.ApiControllers
                     }),
 
                 ResponseStatus.InvalidRequest => BadRequest(),
+                ResponseStatus.Forbidden => Forbid(),
                 ResponseStatus.NotFound => NotFound(),
                 ResponseStatus.GeneralError =>
                     StatusCode(StatusCodes.Status500InternalServerError),

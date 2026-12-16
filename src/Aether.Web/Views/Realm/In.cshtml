@@ -20,7 +20,8 @@
         <div class="composer">
 
             <form asp-action="CreateMessageAsync" asp-controller="MessagesController" method="post" id="send-message-form">
-                 <input id="message-draft" name="Text" type="text" placeholder="Message #@Model.ChannelName" required />
+                 <input id="message-draft" name="Text" type="text" placeholder="Message #@Model.ChannelName" 
+                 maxlength="@Aether.GCommon.Validation.MessageValidationConstants.TextMessageMaxLength" required />
                  <button id="send-message" type="submit">
 
                      Send

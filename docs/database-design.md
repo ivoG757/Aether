@@ -22,7 +22,7 @@ A `Role` belongs to exactly one realm, and a realm can contain many roles. Roles
 
 ### ChannelPermission
 
-`ChannelPermission` links a channel to a role and stores channel-specific allow and deny permission masks. A channel can have overrides for multiple roles, and a role can have overrides in multiple channels. The intended behavior is for permission flags that are not explicitly allowed or denied to inherit their values from the role's realm-wide permissions. **Channel-override evaluation is not implemented yet, and the conflict rule for overrides from different roles still needs to be defined**.
+`ChannelPermission` links a channel to a role and stores channel-specific allow and deny permission masks. A channel can have overrides for multiple roles, and a role can have overrides in multiple channels. Permission flags that are not explicitly allowed or denied to inherit their values from the role's realm-wide permissions.
 
 ### Category
 

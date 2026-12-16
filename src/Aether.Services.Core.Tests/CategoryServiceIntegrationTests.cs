@@ -318,6 +318,15 @@ namespace Aether.Services.Core.Tests
                 return Task.FromResult(responseStatus);
             }
 
+            public Task<ResponseStatus> CheckChannelPermissionAsync(
+                string userId,
+                Guid channelId,
+                Guid realmId,
+                RealmPermission permission)
+            {
+                return Task.FromResult(responseStatus);
+            }
+
             public Task<ResponseStatus> CheckChannelPermissionPerRoleAsync(
                 string userId,
                 Guid channelId,

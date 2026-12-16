@@ -1,5 +1,7 @@
 # Validation
 
+## Entity validation
+
 Shared validation constraints are stored in `Aether.GCommon` so they can be reused throughout the project.
 
 Validation is applied at multiple levels:
@@ -10,3 +12,46 @@ Validation is applied at multiple levels:
 - Business rules that depend on application state are enforced in the service layer.
 
 Database foreign keys, unique indexes, and length constraints provide the final layer of data integrity.
+
+## Permissions
+
+`PermissionService` handles Aether's authorization logic, determining whether users are allowed to perform operations within realms and their channels.
+
+### Realm-level permissions
+
+`CheckRealmPermissionAsync` evaluates whether an active realm member has the required realm-level permission.
+
+The check considers the following:
+
+- **Realm Owner:** The realm owner bypasses the individual permission requirement.
+- **Administrator:** Members with the `Administrator` permission are granted access to realm-level operations.
+- **Assigned Roles:** Other members must have an assigned role containing the required permission.
+
+### Channel-level permissions
+
+`CheckChannelPermissionAsync` evaluates whether an active realm member can perform an operation within a specific channel.
+
+The evaluation considers three factors:
+
+- **Explicit Channel Allow:** If **any** assigned role explicitly allows the requested permission in the channel, access is granted. Explicit allows take precedence over explicit denials across the user's assigned roles.
+
+- **Realm-level Permission Inheritance:** If no explicit channel allow exists, the user can inherit the requested permission from any assigned role that grants it at realm level, provided that no assigned role explicitly denies that permission in the channel.
+
+- **Privileged Access:** The realm owner and members with the `Administrator` permission bypass channel-level permission evaluation. This is the current design choice.
+
+The effective permission is therefore determined by the following logic:
+
+`IsOwner || IsAdministrator || ExplicitChannelAllow || (RealmPermission && !ExplicitChannelDeny)`
+
+Only active realm members can pass these authorization checks.
+
+**All validation requires active realm membership.**
+
+### Response statuses
+
+The service returns a `ResponseStatus` indicating the outcome:
+
+- `Success`: The user is authorized to perform the requested operation.
+- `Forbidden`: The user is an active member but lacks the required permission.
+- `NotFound`: The requested realm or channel, or the user's active membership, could not be found.
+- `InvalidRequest`: One or more arguments are invalid.

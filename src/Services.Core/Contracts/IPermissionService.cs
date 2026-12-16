@@ -6,32 +6,70 @@ namespace Aether.Services.Core.Contracts
     public interface IPermissionService
     {
         /// <summary>
-        /// Checks whether an active realm member has the required realm-level permission.
-        /// The realm owner and a member with the Administrator permission are allowed to proceed.
+        /// Checks whether a user has the required permission within a realm.
         /// </summary>
-        /// <param name="userId">The identifier of the user whose permission is being checked.</param>
-        /// <param name="realmId">The identifier of the realm in which to check the permission.</param>
-        /// <param name="permission">The required realm-level permission.</param>
+        /// <remarks>
+        /// Only active realm members can pass the authorization check.
+        /// The realm owner and members with the Administrator permission
+        /// bypass the individual permission requirement.
+        /// </remarks>
+        /// <param name="userId">The identifier of the user whose access is being checked.</param>
+        /// <param name="realmId">The identifier of the realm in which access is being checked.</param>
+        /// <param name="permission">The required permission flag.</param>
         /// <returns>
-        /// A task whose result is <see cref="ResponseStatus.Success"/> when access is allowed,
-        /// <see cref="ResponseStatus.Forbidden"/> when the active member lacks the permission,
-        /// <see cref="ResponseStatus.NotFound"/> when the realm or active membership is unavailable,
-        /// or <see cref="ResponseStatus.InvalidRequest"/> when an argument is invalid.
+        /// <see cref="ResponseStatus.Success"/> if the user is authorized;
+        /// <see cref="ResponseStatus.Forbidden"/> if the user is an active member
+        /// but lacks the required permission;
+        /// <see cref="ResponseStatus.NotFound"/> if the realm or active membership
+        /// cannot be found;
+        /// <see cref="ResponseStatus.InvalidRequest"/> if any argument is invalid.
         /// </returns>
         Task<ResponseStatus> CheckRealmPermissionAsync(
             string userId,
             Guid realmId,
             RealmPermission permission);
 
-        Task<ResponseStatus> CheckChannelPermissionPerRoleAsync(
+        /// <summary>
+        /// Checks whether a user has the required permission within a channel.
+        /// </summary>
+        /// <remarks>
+        /// Only active realm members can pass the authorization check.
+        /// The realm owner and members with the Administrator permission
+        /// bypass channel-level permission evaluation.
+        ///
+        /// For other members, permissions are evaluated across all assigned roles:
+        /// <list type="bullet">
+        /// <item>
+        /// An explicit channel allow on any assigned role grants access.
+        /// </item>
+        /// <item>
+        /// If no explicit allow exists, a realm-level permission grants access
+        /// only when no assigned role explicitly denies that permission
+        /// in the channel.
+        /// </item>
+        /// <item>
+        /// If neither condition is satisfied, access is denied.
+        /// </item>
+        /// </list>
+        ///
+        /// Explicit channel allows take precedence over channel denials,
+        /// while channel denials take precedence over inherited realm permissions.
+        /// </remarks>
+        /// <param name="userId">The identifier of the user whose access is being checked.</param>
+        /// <param name="channelId">The identifier of the channel in which access is being checked.</param>
+        /// <param name="realmId">The identifier of the realm to which the channel belongs.</param>
+        /// <param name="permission">The permission flag being evaluated.</param>
+        /// <returns>
+        /// <see cref="ResponseStatus.Success"/> if the user is authorized;
+        /// <see cref="ResponseStatus.Forbidden"/> if the user is an active member
+        /// but lacks the required permission;
+        /// <see cref="ResponseStatus.NotFound"/> if the channel or active membership
+        /// cannot be found;
+        /// <see cref="ResponseStatus.InvalidRequest"/> if any argument is invalid.
+        /// </returns>
+        Task<ResponseStatus> CheckChannelPermissionAsync(
             string userId,
-            Guid ChannelId,
-            Guid realmId,
-            RealmPermission permission);
-
-        Task<ResponseStatus> CheckChannelPermissionAggregateAsync(
-            string userId,
-            Guid ChannelId,
+            Guid channelId,
             Guid realmId,
             RealmPermission permission);
     }

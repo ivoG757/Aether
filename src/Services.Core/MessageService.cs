@@ -18,14 +18,17 @@ namespace Aether.Services.Core
     {
         private readonly IMessageRepository _messageRepository;
         private readonly IChannelRepository _channelRepository;
+        private readonly IPermissionService _permissionService;
         private readonly ILogger<MessageService> _logger;
 
         public MessageService(
             IMessageRepository messageRepository,
             IChannelRepository channelRepository,
+            IPermissionService permissionService,
             ILogger<MessageService> logger)
         {
             _logger = logger;
+            _permissionService = permissionService;
             _channelRepository = channelRepository;
             _messageRepository = messageRepository;
         }
@@ -45,6 +48,16 @@ namespace Aether.Services.Core
 
             try
             {
+                ResponseStatus status = await _permissionService.CheckChannelPermissionAsync(userId, request.ChannelId, request.RealmId, RealmPermission.ViewChannel);
+
+                if(status != ResponseStatus.Success)
+                {
+                    return new GetChannelMessagesResponse
+                    {
+                        Status = status
+                    };
+                }
+
                 IQueryable<TextChannel> channels = _channelRepository
                     .AllAsNoTracking()
                     .OfType<TextChannel>()
@@ -106,6 +119,14 @@ namespace Aether.Services.Core
         public async Task<CreateMessageForChannelResponse> CreateMessageForChannelAsync(
             CreateMessageForChannelRequest request, string userId)
         {
+            if (request.RealmId == Guid.Empty || request.ChannelId == Guid.Empty)
+            {
+                return new CreateMessageForChannelResponse
+                {
+                    Status = ResponseStatus.InvalidRequest
+                };
+            }
+
             if(!AttributeValidator.IsValid(request, out var errors))
             {
                 return new CreateMessageForChannelResponse
@@ -124,6 +145,16 @@ namespace Aether.Services.Core
 
             try
             {
+                ResponseStatus status = await _permissionService.CheckChannelPermissionAsync(userId, request.ChannelId, request.RealmId, RealmPermission.SendMessages);
+
+                if (status != ResponseStatus.Success)
+                {
+                    return new CreateMessageForChannelResponse
+                    {
+                        Status = status
+                    };
+                }
+
                 var currentUser = await _channelRepository
                     .AllAsNoTracking()
                     .OfType<TextChannel>()
