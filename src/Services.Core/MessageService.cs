@@ -47,12 +47,13 @@ namespace Aether.Services.Core
             {
                 IQueryable<TextChannel> channels = _channelRepository
                     .AllAsNoTracking()
+                    .OfType<TextChannel>()
                     .Where(channel =>
                     channel.Category.RealmId == request.RealmId &&
                     channel.Id == request.ChannelId &&
                     channel.Category.Realm.Members.Any(member =>
                     member.UserId == userId &&
-                    !member.IsDeleted));
+                    !member.IsDeleted && !member.User.IsDeleted));
 
                 GetChannelMessagesResponse? response = await channels
                     .Select(channel => new GetChannelMessagesResponse

@@ -317,6 +317,24 @@ namespace Aether.Services.Core.Tests
 
                 return Task.FromResult(responseStatus);
             }
+
+            public Task<ResponseStatus> CheckChannelPermissionPerRoleAsync(
+                string userId,
+                Guid channelId,
+                Guid realmId,
+                RealmPermission permission)
+            {
+                return Task.FromResult(responseStatus);
+            }
+
+            public Task<ResponseStatus> CheckChannelPermissionAggregateAsync(
+                string userId,
+                Guid channelId,
+                Guid realmId,
+                RealmPermission permission)
+            {
+                return Task.FromResult(responseStatus);
+            }
         }
 
         private sealed class TestDatabase : IAsyncDisposable
