@@ -9,10 +9,8 @@ namespace Aether.Web.Extensions
     public static class IdentityExtensions
     {
         public static IServiceCollection ConfigureIdentity(
-            this IServiceCollection services, 
-            IConfiguration configuration)
+            this IServiceCollection services)
         { 
-            //TODO: Put into configuration
             services.AddDefaultIdentity<ApplicationUser>(options => {
                 options.SignIn.RequireConfirmedAccount = true;
                 options.Password.RequiredLength = UserValidationConstants.PasswordMinLength;

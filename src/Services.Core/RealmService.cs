@@ -144,6 +144,11 @@ namespace Aether.Services.Core
                     realmId,
                     RealmPermission.ManageChannels);
 
+                ResponseStatus userPermissionStatus = await _permissionService.CheckRealmPermissionAsync(
+                    userId,
+                    realmId,
+                    RealmPermission.ManageUsers);
+
                 return new GetStructureResponse
                 {
                     RealmId = realm.Id,
@@ -152,6 +157,7 @@ namespace Aether.Services.Core
                     Icon = realm.Icon,
                     CanManageCategories = categoryPermissionStatus == ResponseStatus.Success,
                     CanManageChannels = channelPermissionStatus == ResponseStatus.Success,
+                    InviteCode = userPermissionStatus == ResponseStatus.Success ? realm.InviteCode : null,
                     Categories = realm.Categories
                     .Select(category => new CategoryResponse
                     {
@@ -286,6 +292,148 @@ namespace Aether.Services.Core
                     request.RealmId, request.ChannelId, userId);
 
                 return new GetChannelChatResponse
+                {
+                    Status = ResponseStatus.GeneralError
+                };
+            }
+        }
+
+        public async Task<GetRealmInvitePreviewResponse> GetInvitePreviewAsync(string code, string userId)
+        {
+            code = code?.Trim() ?? string.Empty;
+
+            if (string.IsNullOrWhiteSpace(code) || string.IsNullOrWhiteSpace(userId))
+            {
+                return new GetRealmInvitePreviewResponse
+                {
+                    Status = ResponseStatus.InvalidRequest
+                };
+            }
+
+            try
+            {
+                ApplicationUser? user = await _userManager.FindByIdAsync(userId);
+                if (user is null || user.IsDeleted)
+                {
+                    return new GetRealmInvitePreviewResponse
+                    {
+                        Status = ResponseStatus.NotFound
+                    };
+                }
+
+                var realm = await _realmRepository
+                    .AllAsNoTracking()
+                    .Where(realm => realm.InviteCode == code)
+                    .Select(realm => new
+                    {
+                        realm.Name
+                    })
+                    .SingleOrDefaultAsync();
+
+                if (realm is null)
+                {
+                    return new GetRealmInvitePreviewResponse
+                    {
+                        Status = ResponseStatus.NotFound
+                    };
+                }
+
+                return new GetRealmInvitePreviewResponse
+                {
+                    Status = ResponseStatus.Success,
+                    RealmName = realm.Name
+                };
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to preview invite code for user {UserId}", userId);
+
+                return new GetRealmInvitePreviewResponse
+                {
+                    Status = ResponseStatus.GeneralError
+                };
+            }
+        }
+
+        public async Task<JoinRealmResponse> JoinByInviteCodeAsync(string code, string userId) //TODO: when adding ban for members the rejoin must return forbidden
+        {
+            code = code?.Trim() ?? string.Empty;
+
+            if (string.IsNullOrWhiteSpace(code) || string.IsNullOrWhiteSpace(userId))
+            {
+                return new JoinRealmResponse
+                {
+                    Status = ResponseStatus.InvalidRequest
+                };
+            }
+
+            try
+            {
+                ApplicationUser? user = await _userManager.FindByIdAsync(userId);
+                if (user is null || user.IsDeleted)
+                {
+                    return new JoinRealmResponse
+                    {
+                        Status = ResponseStatus.NotFound
+                    };
+                }
+
+                Realm? realm = await _realmRepository
+                    .All()
+                    .Include(realm => realm.Members)
+                    .ThenInclude(membership => membership.Roles)
+                    .SingleOrDefaultAsync(realm => realm.InviteCode == code);
+
+                if (realm is null)
+                {
+                    return new JoinRealmResponse
+                    {
+                        Status = ResponseStatus.NotFound
+                    };
+                }
+
+                RealmUser? membership = realm.Members
+                    .SingleOrDefault(membership => membership.UserId == userId);
+
+                if (membership is not null && !membership.IsDeleted)
+                {
+                    return new JoinRealmResponse
+                    {
+                        Status = ResponseStatus.Success,
+                        RealmId = realm.Id
+                    };
+                }
+
+                if (membership is null)
+                {
+                    realm.Members.Add(new RealmUser
+                    {
+                        RealmId = realm.Id,
+                        UserId = userId,
+                        JoinedAt = DateTime.UtcNow
+                    });
+                }
+                else
+                {
+                    // A returning member should not regain roles from an old membership.
+                    membership.Roles.Clear();
+                    membership.IsDeleted = false;
+                    membership.JoinedAt = DateTime.UtcNow;
+                }
+
+                await _realmRepository.SaveChangesAsync();
+
+                return new JoinRealmResponse
+                {
+                    Status = ResponseStatus.Success,
+                    RealmId = realm.Id
+                };
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to join realm with invite code for user {UserId}", userId);
+
+                return new JoinRealmResponse
                 {
                     Status = ResponseStatus.GeneralError
                 };

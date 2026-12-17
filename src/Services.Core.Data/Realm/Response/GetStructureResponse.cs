@@ -8,6 +8,7 @@
         public string? Icon { get; init; }
         public bool CanManageCategories { get; init; }
         public bool CanManageChannels { get; init; }
+        public string? InviteCode { get; init; }
         public ICollection<CategoryResponse> Categories { get; set; } = new List<CategoryResponse>();
     }
 }

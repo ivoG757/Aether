@@ -9,6 +9,7 @@ namespace Aether.Web.ViewModels.Realm
         public string? Icon { get; set; }
         public bool CanManageCategories { get; set; }
         public bool CanManageChannels { get; set; }
+        public string? InviteCode { get; set; }
         public ICollection<CategoryViewModel> Categories { get; set; } = new List<CategoryViewModel>();
     }
 }

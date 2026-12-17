@@ -29,5 +29,15 @@ namespace Aether.Services.Core.Contracts
         /// <param name="userId">The identifier of the requesting user.</param>
         /// <returns>A task whose result contains the operation status and selected channel details, if they are available.</returns>
         Task<GetChannelChatResponse> GetChannelChatAsync(GetChannelChatRequest request, string userId);
+
+        /// <summary>
+        /// Gets the realm name for a valid invite code without joining the realm.
+        /// </summary>
+        Task<GetRealmInvitePreviewResponse> GetInvitePreviewAsync(string code, string userId);
+
+        /// <summary>
+        /// Adds an active user to the realm identified by an invite code.
+        /// </summary>
+        Task<JoinRealmResponse> JoinByInviteCodeAsync(string code, string userId);
     }
 }

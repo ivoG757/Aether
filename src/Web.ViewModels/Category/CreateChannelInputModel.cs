@@ -14,8 +14,7 @@ namespace Aether.Web.ViewModels.Category
 
         [Required]
         [Display(Name = "Channel name")]
-        [StringLength(ChannelValidationConstants.NameMaxLength,
-           MinimumLength = ChannelValidationConstants.NameMinLength)]
+        [StringLength(ChannelValidationConstants.NameMaxLength, MinimumLength = ChannelValidationConstants.NameMinLength)]
         public string ChannelName { get; set; } = null!;
     }
 }

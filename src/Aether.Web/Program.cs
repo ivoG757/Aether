@@ -9,7 +9,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.ConfigureDatabase(builder.Configuration);
 
-builder.Services.ConfigureIdentity(builder.Configuration);
+builder.Services.ConfigureIdentity();
 
 builder.Services.AddControllersWithViews();
 builder.Services.AddAntiforgery(options =>

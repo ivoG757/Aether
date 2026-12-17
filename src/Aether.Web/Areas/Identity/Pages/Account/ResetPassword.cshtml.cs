@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.WebUtilities;
 using Aether.Data.Models;
+using Aether.GCommon.Validation;
 
 namespace Aether.Web.Areas.Identity.Pages.Account;
 
@@ -42,6 +43,7 @@ public class ResetPasswordModel : PageModel
         /// </summary>
         [Required]
         [EmailAddress]
+        [StringLength(UserValidationConstants.EmailMaxLength)]
         public string Email { get; set; } = default!;
 
         /// <summary>
@@ -49,7 +51,7 @@ public class ResetPasswordModel : PageModel
         ///     directly from your code. This API may change or be removed in future releases.
         /// </summary>
         [Required]
-        [StringLength(100, ErrorMessage = "The {0} must be at least {2} and at max {1} characters long.", MinimumLength = 6)]
+        [StringLength(UserValidationConstants.PasswordMaxLength, ErrorMessage = "The {0} must be at least {2} and at max {1} characters long.", MinimumLength = UserValidationConstants.PasswordMinLength)]
         [DataType(DataType.Password)]
         public string Password { get; set; } = default!;
 

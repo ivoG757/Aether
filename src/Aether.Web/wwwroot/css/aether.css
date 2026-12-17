@@ -1,11 +1,11 @@
 ﻿:root {
     color-scheme: dark;
-    --canvas: #121212;
-    --sidebar: #080808;
+    --canvas: #080808;
+    --sidebar: #000;
     --line: #292929;
     --text: #f5f5f5;
     --muted: #ababab;
-    --green: #1ed760;
+    --accent: #a0a0a0;
 }
 
 * {
@@ -20,6 +20,6 @@ body {
 }
 
 :focus-visible {
-    outline: 2px solid var(--green);
+    outline: 2px solid var(--accent);
     outline-offset: 3px;
 }

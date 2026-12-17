@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.WebUtilities;
 using Aether.Data.Models;
+using Aether.GCommon.Validation;
 
 namespace Aether.Web.Areas.Identity.Pages.Account;
 
@@ -47,6 +48,7 @@ public class ResendEmailConfirmationModel : PageModel
         /// </summary>
         [Required]
         [EmailAddress]
+        [StringLength(UserValidationConstants.EmailMaxLength)]
         public string Email { get; set; } = default!;
     }
 

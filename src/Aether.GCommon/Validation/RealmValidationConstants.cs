@@ -7,4 +7,5 @@ public static class RealmValidationConstants
     public const int DescriptionMaxLength = 500;
 
     public const int IconUrlMaxLength = 2048;
+    public const int InviteInputMaxLength = 2048;
 }

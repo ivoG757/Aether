@@ -2,6 +2,7 @@
 using Aether.Services.Core.Data;
 using Aether.Services.Core.Data.Message.Response;
 using Aether.Services.Core.Data.Message.Request;
+using Aether.GCommon.Pagination;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
@@ -35,7 +36,7 @@ namespace Aether.Web.Controllers.ApiControllers
             {
                 RealmId = realmId,
                 ChannelId = channelId,
-                Take = 30,
+                Take = PaginationConstants.DefaultMessagePageSize,
                 Skip = skip
             };
 

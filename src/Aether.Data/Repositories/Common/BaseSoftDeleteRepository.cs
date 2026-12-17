@@ -1,4 +1,5 @@
 ﻿using Aether.Data.Repositories.Contracts;
+using Aether.Data.Common.Models;
 using Aether.Data.Repositories.Contracts.Common;
 using Microsoft.EntityFrameworkCore;
 

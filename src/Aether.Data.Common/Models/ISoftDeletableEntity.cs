@@ -1,4 +1,4 @@
-﻿namespace Aether.Data.Repositories.Contracts.Common
+﻿namespace Aether.Data.Common.Models
 {
     public interface ISoftDeletableEntity
     {

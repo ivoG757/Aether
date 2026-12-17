@@ -1,0 +1,16 @@
+@model JoinRealmViewModel
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "Join realm";
+}
+
+<section class="join-realm" aria-labelledby="join-realm-title">
+    <h1 id="join-realm-title">Join @Model.RealmName?</h1>
+    <p>You were invited to join this realm.</p>
+
+    <form asp-controller="Realm" asp-action="Join" method="post">
+        <input asp-for="InviteCode" type="hidden" />
+        <button type="submit">Join realm</button>
+        <a asp-controller="Dashboard" asp-action="Index">Cancel</a>
+    </form>
+</section>

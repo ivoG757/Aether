@@ -3,7 +3,7 @@ using Aether.Services.Core.Data;
 using Aether.Web.ViewModels.Category;
 using Aether.Web.ViewModels.Channels;
 using Aether.Web.ViewModels.Realm;
-using Microsoft.AspNetCore.Authorization;
+
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 
@@ -40,6 +40,7 @@ namespace Aether.Web.ViewComponents
                 Icon = response.Icon,
                 CanManageCategories = response.CanManageCategories,
                 CanManageChannels = response.CanManageChannels,
+                InviteCode = response.InviteCode,
 
                 Categories = response.Categories.Select(category => new CategoryViewModel
                 {

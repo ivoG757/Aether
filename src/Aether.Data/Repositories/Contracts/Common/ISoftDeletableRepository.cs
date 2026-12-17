@@ -1,7 +1,7 @@
 ﻿
-using Aether.Data.Repositories.Contracts.Common;
+using Aether.Data.Common.Models;
 
-namespace Aether.Data.Repositories.Contracts
+namespace Aether.Data.Repositories.Contracts.Common
 {
     /// <summary>
     /// Adds soft-delete operations to the common repository contract.

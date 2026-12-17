@@ -1,4 +1,4 @@
-﻿using Aether.Data.Repositories.Contracts.Common;
+﻿using Aether.Data.Common.Models;
 using Microsoft.EntityFrameworkCore;
 using System.ComponentModel.DataAnnotations.Schema;
 

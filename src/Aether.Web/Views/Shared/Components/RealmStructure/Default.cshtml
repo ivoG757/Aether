@@ -12,13 +12,23 @@
         <h2 id="realm-name">@Model.Name</h2>
 
     </header>
+
+    @if (!string.IsNullOrWhiteSpace(Model.InviteCode))
+    {
+        <div class="realm-invite">
+            <button type="button"
+                    data-copy-invite-link
+                    data-invite-url="@Url.Action("Join", "Realm", new { code = Model.InviteCode })">Copy invite link</button>
+            <span data-invite-status role="status"></span>
+        </div>
+    }
     
     @if (Model.CanManageCategories)
     {
         <button type="button" id="openCreateCategory">Create a category</button>
 
         <partial name="~/Views/Realm/_CreateCategoryModal.cshtml"
-                 model="new CreateCategoryInputModel { RealmId = Model.RealmId}" />
+            model="new CreateCategoryInputModel { RealmId = Model.RealmId}" />
     }
     
 
@@ -55,10 +65,7 @@
 
         @if (!Model.Categories.SelectMany(c => c.ChannelsInOrder).Any())
         {
-            @if (!Model.Categories.Any())
-            {
-                <p>No channels yet.</p>
-            }            
+            <p>No channels available.</p>
         }
     </div>
 
@@ -87,13 +94,13 @@
     @if (Model.CanManageCategories)
     {
         <partial name="~/Views/Realm/_DeleteCategoryModal.cshtml"
-                 model="new DeleteCategoryModalViewModel { RealmId = Model.RealmId }" />
+        model="new DeleteCategoryModalViewModel { RealmId = Model.RealmId }" />
     }
 
     @if (Model.CanManageChannels)
     {
         <partial name="~/Views/Realm/_CreateChannelModal.cshtml"
-                model="new CreateChannelInputModel { RealmId = Model.RealmId }" />
+        model="new CreateChannelInputModel { RealmId = Model.RealmId }" />
     }
 </aside>
 

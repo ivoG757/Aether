@@ -1,6 +1,7 @@
 using Aether.Data.Models;
 using Aether.Data.Repositories.Contracts;
 using Aether.GCommon.Validation;
+using Aether.GCommon.Pagination;
 using Aether.Services.Core.Contracts;
 using Aether.Services.Core.Data;
 using Aether.Services.Core.Data.User.Request;
@@ -32,7 +33,7 @@ namespace Aether.Services.Core
             string userId)
         {
             int skip = Math.Max(request.Skip, 0);
-            int take = Math.Clamp(request.Take, 1, 50);
+            int take = Math.Clamp(request.Take, 1, PaginationConstants.MaximumRealmPageSize);
 
             return await GetActiveMembershipsForUser(userId, request.SearchTerm)
                 .OrderBy(membership => membership.JoinedAt)

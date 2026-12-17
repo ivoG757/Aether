@@ -6,9 +6,13 @@
 
 <div class="dashboard-content">
     <nav class="dashboard-shortcuts" aria-label="Quick links">
-        <a class="shortcut-card" href="#your-realms">
-            <span class="shortcut-title">Your realms</span>
-        </a>
+        <form class="shortcut-card join-realm-shortcut" asp-controller="Realm" asp-action="Join" method="get">
+            <label class="shortcut-title" for="realm-invite">Join a realm</label>
+            <div class="join-realm-entry">
+                <input id="realm-invite" name="code" type="text" placeholder="Invite link or code" maxlength="@Aether.GCommon.Validation.RealmValidationConstants.InviteInputMaxLength" required />
+                <button type="submit">Continue</button>
+            </div>
+        </form>
 
         <a class="shortcut-card" asp-area="Identity" asp-page="/Account/Manage/Index">
             <span class="shortcut-title">Profile</span>

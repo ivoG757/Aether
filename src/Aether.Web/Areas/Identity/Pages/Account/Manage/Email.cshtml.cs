@@ -12,6 +12,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.WebUtilities;
 using Aether.Data.Models;
+using Aether.GCommon.Validation;
 
 namespace Aether.Web.Areas.Identity.Pages.Account.Manage;
 
@@ -69,6 +70,7 @@ public class EmailModel : PageModel
         /// </summary>
         [Required]
         [EmailAddress]
+        [StringLength(UserValidationConstants.EmailMaxLength)]
         [Display(Name = "New email")]
         public string NewEmail { get; set; } = default!;
     }

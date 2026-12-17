@@ -3,9 +3,11 @@ using Aether.Services.Core.Data.Realm.Request;
 using Aether.Services.Core.Data.Realm.Response;
 using Aether.Services.Core.Data.User.Request;
 using Aether.Services.Core.Data.User.Response;
+using Aether.GCommon.Pagination;
 using Aether.Web.ViewModels.Dashboard;
 using Microsoft.AspNetCore.Mvc;
 using Aether.Services.Core.Data;
+using Microsoft.Extensions.Configuration;
 
 namespace Aether.Web.Controllers
 {
@@ -13,17 +15,22 @@ namespace Aether.Web.Controllers
     {
         private readonly IUserService _userService;
         private readonly IRealmService _realmService;
+        private readonly IConfiguration _configuration;
         public DashboardController(
-            IUserService userService, IRealmService realmService)
+            IUserService userService, IRealmService realmService, IConfiguration configuration)
         {
             _userService = userService;
             _realmService = realmService;
+            _configuration = configuration;
         }
 
         [HttpGet]
         public async Task<IActionResult> Index(int page = 1, string? searchTerm = null)
         {
-            const int pageSize = 10; // TODO: make this configurable
+            int pageSize = Math.Clamp(
+                _configuration.GetValue<int?>("Dashboard:RealmPageSize") ?? PaginationConstants.DefaultRealmPageSize,
+                1,
+                PaginationConstants.MaximumRealmPageSize);
 
             page = Math.Max(page, 1);
             searchTerm = searchTerm?.Trim();

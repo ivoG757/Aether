@@ -1,7 +1,9 @@
 ﻿.realm-workspace {
     display: grid;
     grid-template-columns: clamp(210px, 17vw, 270px) minmax(0, 1fr);
-    height: 100dvh;
+    min-width: 0;
+    min-height: 0;
+    flex: 1;
 }
 
 .realm-tree, .realm-content, .chat-workspace, .conversation {
@@ -14,6 +16,32 @@
     flex-direction: column;
     background: var(--sidebar);
     border-right: 1px solid var(--line);
+}
+
+.realm-invite {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--line);
+    font-size: .8rem;
+}
+
+.realm-invite button {
+    padding: 6px 8px;
+    border: 1px solid var(--line);
+    background: #080808;
+    color: var(--text);
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.realm-invite button:hover {
+    background: #171717;
+}
+
+.realm-invite [role="status"] {
+    color: var(--muted);
 }
 
 .tree-heading, .chat-header {
@@ -126,11 +154,11 @@ button.channel-row {
 
 .channel-row[aria-current] {
     background: #202020;
-    box-shadow: inset 2px 0 var(--green);
+    box-shadow: inset 2px 0 var(--accent);
 }
 
     .channel-row[aria-current] span[aria-hidden] {
-        color: var(--green);
+        color: var(--accent);
     }
 
 .realm-content, .conversation {
@@ -151,7 +179,7 @@ button.channel-row {
     }
 
         .chat-header button[aria-expanded="true"] {
-            border-color: var(--green);
+            border-color: var(--accent);
         }
 
 .chat-workspace {

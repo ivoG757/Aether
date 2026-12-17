@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Aether.GCommon.Validation;
 
 namespace Aether.Data.Models
 {
@@ -9,6 +10,7 @@ namespace Aether.Data.Models
         public int Position { get; set; }
 
         [Required]
+        [MaxLength(ChannelValidationConstants.NameMaxLength)]
         public string Name { get; set; } = null!;
 
         public Guid RealmId { get; set; }

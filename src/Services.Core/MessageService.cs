@@ -1,6 +1,8 @@
 using Aether.Data.Models;
 using Aether.Data.Models.Enums;
 using Aether.Data.Repositories.Contracts;
+using Aether.GCommon.Display;
+using Aether.GCommon.Pagination;
 
 using Aether.Services.Common.Validation;
 
@@ -46,6 +48,8 @@ namespace Aether.Services.Core
                 };
             }
 
+            int take = Math.Min(request.Take, PaginationConstants.MaximumMessagePageSize);
+
             try
             {
                 ResponseStatus status = await _permissionService.CheckChannelPermissionAsync(userId, request.ChannelId, request.RealmId, RealmPermission.ViewChannel);
@@ -76,12 +80,12 @@ namespace Aether.Services.Core
                         .OrderByDescending(m => m.CreatedAt)
                         .ThenByDescending(m => m.Id)
                         .Skip(request.Skip)
-                        .Take(request.Take)
+                        .Take(take)
                         .Select(m => new MessageResponse
                         {
                             Id = m.Id,
                             SenderId = m.UserId,
-                            SenderName = m.User.IsDeleted ? "Deleted User"/*TODO: put in constants*/ : m.User.UserName!,
+                            SenderName = m.User.IsDeleted ? UserDisplayConstants.DeletedUserName : m.User.UserName!,
                             SenderIcon = m.User.IsDeleted ? null : m.User.ProfilePicture,
                             Text = m.Text,
                             AttachmentUrl = m.AttachmentUrl,

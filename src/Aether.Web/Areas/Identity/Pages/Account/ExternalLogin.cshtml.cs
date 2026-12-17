@@ -89,6 +89,7 @@ public class ExternalLoginModel : PageModel
 
         [Required]
         [EmailAddress]
+        [StringLength(UserValidationConstants.EmailMaxLength)]
         public string Email { get; set; } = default!;
     }
         
