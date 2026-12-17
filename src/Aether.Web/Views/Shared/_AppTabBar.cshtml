@@ -1,0 +1,19 @@
+@{
+    string? currentRealmId = ViewData["CurrentRealmId"]?.ToString();
+    bool isDashboardPage = string.IsNullOrWhiteSpace(currentRealmId);
+}
+
+<header class="app-topbar" data-app-tabbar data-current-realm-id="@currentRealmId">
+    <nav class="app-tabs" aria-label="Aether tabs">
+        <a class="app-tab @(isDashboardPage ? "app-tab-current" : string.Empty)"
+           asp-controller="Dashboard" asp-action="Index"
+           data-dashboard-tab aria-current="@(isDashboardPage ? "page" : null)">
+            <span class="app-tab-mark" aria-hidden="true"></span>
+            <span>Dashboard</span>
+        </a>
+
+        <span class="app-realm-tabs" data-realm-tabs></span>
+    </nav>
+
+    <partial name="_DashboardProfileMenu" />
+</header>

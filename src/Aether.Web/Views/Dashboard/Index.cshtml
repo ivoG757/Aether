@@ -1,23 +1,136 @@
-﻿@model Aether.Web.ViewModels.Dashboard.DashboardViewModel;
+@model Aether.Web.ViewModels.Dashboard.DashboardViewModel
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "Dashboard";
+}
 
-<section>
-<h1>Your joined Realms</h1>
-<div>
-    Create a realm here: <a asp-action="CreateRealm" asp-controller="Dashboard">click me</a>
+<div class="dashboard-content">
+    <nav class="dashboard-shortcuts" aria-label="Quick links">
+        <a class="shortcut-card" href="#your-realms">
+            <span class="shortcut-title">Your realms</span>
+        </a>
+
+        <a class="shortcut-card" asp-area="Identity" asp-page="/Account/Manage/Index">
+            <span class="shortcut-title">Profile</span>
+        </a>
+
+        <a class="shortcut-card" asp-controller="Dashboard" asp-action="CreateRealm">
+            <span class="shortcut-title">Create realm</span>
+        </a>
+    </nav>
+
+    <section id="your-realms" class="realms-section" aria-labelledby="realms-title">
+        <header class="realms-heading">
+            <h1 id="realms-title">Your realms</h1>
+
+            <form class="realm-search" asp-controller="Dashboard" asp-action="Index" method="get" role="search">
+                <label class="visually-hidden" for="realm-search-input">Filter realms</label>
+                <input id="realm-search-input" name="searchTerm" type="search" 
+                value="@Model.SearchTerm" placeholder="Filter realms" autocomplete="off" />
+
+                @if (!string.IsNullOrWhiteSpace(Model.SearchTerm))
+                {
+                    <a class="search-clear" asp-controller="Dashboard" asp-action="Index" aria-label="Clear search">×</a>
+                }
+                <button type="submit">Search</button>
+            </form>
+        </header>
+
         @if (!Model.Realms.Any())
         {
-            <p>You haven't joined any realms yet.</p>
+            <div class="realm-empty-state">
+                @if (string.IsNullOrWhiteSpace(Model.SearchTerm))
+                {
+                    <p>No realms yet.</p>
+                    <a asp-controller="Dashboard" asp-action="CreateRealm">Create realm</a>
+                }
+                else
+                {
+                    <p>No matching realms.</p>
+                }
+            </div>
         }
         else
         {
-            <ul>
+            <div class="realm-grid">
                 @foreach (var realm in Model.Realms)
                 {
-                    <li>
-                        <a asp-action="In" asp-controller="Realm" asp-route-id="@realm.RealmId">@realm.RealmName</a>
-                    </li> 
+                    <a class="realm-card" asp-action="In" asp-controller="Realm" asp-route-id="@realm.RealmId"
+                       data-open-realm-tab
+                       data-realm-id="@realm.RealmId"
+                       data-realm-name="@realm.RealmName">
+
+                        <span class="realm-card-banner" aria-hidden="true"></span>
+                        <span class="realm-card-icon" aria-hidden="true">
+                            @if (!string.IsNullOrWhiteSpace(realm.Icon))
+                            {
+                                <img src="@realm.Icon" alt="" loading="lazy" />
+                            }
+                            else
+                            {
+                                <span>@(string.IsNullOrEmpty(realm.RealmName) ? "#" : realm.RealmName.Substring(0, 1).ToUpperInvariant())</span>
+                            }
+                        </span>
+
+                        <span class="realm-card-body">
+                            <span class="realm-card-name">@realm.RealmName</span>
+                            @if (!string.IsNullOrWhiteSpace(realm.RealmDescription))
+                            {
+                                <span class="realm-card-description">@realm.RealmDescription</span>
+                            }
+                            <span class="realm-card-members" aria-label="@realm.MemberCount members">
+                                <span aria-hidden="true">Members: </span>
+                                <span>@realm.MemberCount</span>
+                            </span>
+                        </span>
+                    </a>
                 }
-            </ul>
+            </div>
         }
-    </div>
-</section>
+    </section>
+
+    @if (Model.TotalPages > 1)
+    {
+        <nav class="realm-pagination" aria-label="Realm pages">
+            @if (Model.HasPreviousPage)
+            {
+                <a class="pagination-link"
+                   asp-controller="Dashboard"
+                   asp-action="Index"
+                   asp-route-page="@(Model.PageNumber - 1)"
+                   asp-route-searchTerm="@Model.SearchTerm">
+                    Previous
+                </a>
+            }
+
+            @for (int pageNumber = 1; pageNumber <= Model.TotalPages; pageNumber++)
+            {
+                if (pageNumber == Model.PageNumber)
+                {
+                    <span class="pagination-current" aria-current="page">@pageNumber</span>
+                }
+                else
+                {
+                    <a class="pagination-link"
+                       asp-controller="Dashboard"
+                       asp-action="Index"
+                       asp-route-page="@pageNumber"
+                       asp-route-searchTerm="@Model.SearchTerm">
+                        @pageNumber
+                    </a>
+                }
+            }
+
+            @if (Model.HasNextPage)
+            {
+                <a class="pagination-link"
+                   asp-controller="Dashboard"
+                   asp-action="Index"
+                   asp-route-page="@(Model.PageNumber + 1)"
+                   asp-route-searchTerm="@Model.SearchTerm">
+                    Next
+                </a>
+            }
+        </nav>
+    }
+</div>

@@ -1,4 +1,7 @@
 @model Aether.Web.ViewModels.Realm.IRealmPageViewModel
+@{
+    ViewData["CurrentRealmId"] = Model.RealmId.ToString();
+}
 
 <!DOCTYPE html>
 <html lang="en">
@@ -9,8 +12,11 @@
 
     <link rel="stylesheet" href="~/css/aether.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/realm.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/app-tabs.css" asp-append-version="true" />
 </head>
 <body class="realm">
+    <partial name="_AppTabBar" />
+
     <div class="realm-workspace" data-realm-id="@Model.RealmId">
         <vc:realm-structure realm-id="@Model.RealmId"></vc:realm-structure>
 
@@ -21,6 +27,7 @@
 
 
     <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/app-tabs.js" asp-append-version="true"></script>
     <script src="~/js/category/create-category.js" asp-append-version="true"></script>
     <script src="~/js/category/category-dropdown.js" type="module" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)

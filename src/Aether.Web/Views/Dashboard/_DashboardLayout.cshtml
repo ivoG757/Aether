@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"]</title>
+    <link rel="stylesheet" href="~/css/aether.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/app-tabs.css" asp-append-version="true" />
+</head>
+<body class="dashboard">
+    <a class="skip-link" href="#main-content">Skip to content</a>
+
+    <partial name="_AppTabBar" />
+
+    <main id="main-content" class="dashboard-main" tabindex="-1">
+        @RenderBody()
+    </main>
+
+    <script src="~/js/app-tabs.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
