@@ -1,4 +1,4 @@
-﻿using Aether.Data.Models;
+using Aether.Data.Models;
 using Aether.Data.Models.Enums;
 using Aether.Data.Repositories.Contracts;
 
@@ -81,8 +81,8 @@ namespace Aether.Services.Core
                         {
                             Id = m.Id,
                             SenderId = m.UserId,
-                            SenderName = m.User.UserName!,
-                            SenderIcon = m.User.ProfilePicture,
+                            SenderName = m.User.IsDeleted ? "Deleted User"/*TODO: put in constants*/ : m.User.UserName!,
+                            SenderIcon = m.User.IsDeleted ? null : m.User.ProfilePicture,
                             Text = m.Text,
                             AttachmentUrl = m.AttachmentUrl,
                             CreatedAt = m.CreatedAt

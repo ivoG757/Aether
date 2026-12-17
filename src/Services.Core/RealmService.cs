@@ -181,9 +181,9 @@ namespace Aether.Services.Core
 
         public async Task<GetChannelChatResponse> GetChannelChatAsync(GetChannelChatRequest request, string userId)
         {
-            //TODO: Apply channel visibility permissions when Realm roles and permissions are implemented
-
-            if(string.IsNullOrEmpty(userId))
+            if (string.IsNullOrWhiteSpace(userId) ||
+                request.RealmId == Guid.Empty ||
+                request.ChannelId == Guid.Empty)
             {
                 return new GetChannelChatResponse
                 {
@@ -193,29 +193,57 @@ namespace Aether.Services.Core
 
             try
             {
+                IReadOnlyCollection<Guid> visibleChannelIds;
+
+                if (request.ChannelId.HasValue)
+                {
+                    ResponseStatus permissionStatus = await _permissionService.CheckChannelPermissionAsync(
+                        userId,
+                        request.ChannelId.Value,
+                        request.RealmId,
+                        RealmPermission.ViewChannel);
+
+                    if (permissionStatus != ResponseStatus.Success)
+                    {
+                        return new GetChannelChatResponse
+                        {
+                            Status = permissionStatus
+                        };
+                    }
+
+                    visibleChannelIds = new[] { request.ChannelId.Value };
+                }
+                else
+                {
+                    visibleChannelIds = await _permissionService.GetPermittedChannelIdsAsync(
+                        userId,
+                        request.RealmId,
+                        RealmPermission.ViewChannel);
+                }
+
                 var result = await _realmRepository
                     .AllAsNoTracking()
-                    .Where(r => r.Id == request.RealmId &&
-                    r.Members.Any(m => m.UserId == userId &&
-                    !m.IsDeleted))
-                    .Select(r => new
+                    .Where(realm => realm.Id == request.RealmId &&
+                        realm.Members.Any(member =>
+                            member.UserId == userId &&
+                            !member.IsDeleted &&
+                            !member.User.IsDeleted))
+                    .Select(realm => new
                     {
-                        Channel = r.Categories
-                        .SelectMany(c => c.Channels.OfType<TextChannel>())
-                        .Where(channel =>
-                        !request.ChannelId.HasValue ||
-                        channel.Id == request.ChannelId.Value)
-                        .OrderBy(c => c.Category.Position)
-                        .ThenBy(c => c.Position)
-                        .Select(channel => new
-                        {
-                            channel.Id,
-                            channel.Name
-                        }).FirstOrDefault()
+                        Channel = realm.Categories
+                            .SelectMany(category => category.Channels.OfType<TextChannel>())
+                            .Where(channel => visibleChannelIds.Contains(channel.Id))
+                            .OrderBy(channel => channel.Category.Position)
+                            .ThenBy(channel => channel.Position)
+                            .Select(channel => new
+                            {
+                                channel.Id,
+                                channel.Name
+                            })
+                            .FirstOrDefault()
                     })
                     .SingleOrDefaultAsync();
 
-                //realm does not exist or the user cannot access it
                 if (result is null)
                 {
                     return new GetChannelChatResponse
@@ -224,7 +252,6 @@ namespace Aether.Services.Core
                     };
                 }
 
-                //unexisting or unallowed channel was requested
                 if (result.Channel is null && request.ChannelId.HasValue)
                 {
                     return new GetChannelChatResponse
@@ -233,28 +260,17 @@ namespace Aether.Services.Core
                     };
                 }
 
-                //realm exists but has no channels to default to
-                if (result.Channel is null)
-                {
-                    return new GetChannelChatResponse
-                    {
-                        Status = ResponseStatus.Success,
-                        ChannelId = null,
-                        ChannelName = null
-                    };
-                }
-
-                //successfuly return requested channel from realm
                 return new GetChannelChatResponse
                 {
                     Status = ResponseStatus.Success,
-                    ChannelId = result.Channel.Id,
-                    ChannelName = result.Channel.Name
+                    ChannelId = result.Channel?.Id,
+                    ChannelName = result.Channel?.Name
                 };
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Unable to load chat for realm {RealmId}, channel {ChannelId}, user {UserId}",
+                _logger.LogError(ex,
+                    "Unable to load chat for realm {RealmId}, channel {ChannelId}, user {UserId}",
                     request.RealmId, request.ChannelId, userId);
 
                 return new GetChannelChatResponse
@@ -262,7 +278,6 @@ namespace Aether.Services.Core
                     Status = ResponseStatus.GeneralError
                 };
             }
-
         }
     }
 }

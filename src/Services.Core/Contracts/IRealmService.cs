@@ -15,7 +15,7 @@ namespace Aether.Services.Core.Contracts
 
         /// <summary>
         /// Retrieves a realm's categories and channel navigation items for a user with an active membership.
-        /// Channel-level role permissions are not currently applied to this structure.
+        /// Only channels where the user has the ViewChannel permission are included in the structure.
         /// </summary>
         /// <param name="realmId">The identifier of the realm to retrieve.</param>
         /// <param name="userId">The identifier of the requesting user.</param>
@@ -23,7 +23,7 @@ namespace Aether.Services.Core.Contracts
         Task<GetStructureResponse> GetStructureAsync(Guid realmId, string userId);
 
         /// <summary>
-        /// Selects the requested text channel in a realm, or the first text channel by position when no channel is specified.
+        /// Selects a text channel the user can view, or the first visible text channel by position when no channel is specified.
         /// </summary>
         /// <param name="request">Contains the realm ID and an optional channel ID.</param>
         /// <param name="userId">The identifier of the requesting user.</param>

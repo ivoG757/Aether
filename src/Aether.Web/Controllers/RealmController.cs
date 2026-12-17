@@ -29,6 +29,10 @@ namespace Aether.Web.Controllers
             {
                 return NotFound();
             }
+            if (response.Status == ResponseStatus.Forbidden)
+            {
+                return Forbid();
+            }
 
             if (response.Status == ResponseStatus.GeneralError)
             {
