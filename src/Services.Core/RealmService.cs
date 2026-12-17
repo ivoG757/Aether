@@ -140,7 +140,7 @@ namespace Aether.Services.Core
                     Status = ResponseStatus.Success,
                     Name = realm.Name,
                     Icon = realm.Icon,
-                    Categories = realm.Categories.Where(category => category.Channels.Any())
+                    Categories = realm.Categories
                     .Select(category => new CategoryResponse
                     {
                         Id = category.Id,

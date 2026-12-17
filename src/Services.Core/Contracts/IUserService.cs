@@ -1,3 +1,4 @@
+using Aether.Services.Core.Data;
 using Aether.Services.Core.Data.User.Request;
 using Aether.Services.Core.Data.User.Response;
 
@@ -14,5 +15,15 @@ namespace Aether.Services.Core.Contracts
         Task<IReadOnlyCollection<JoinedRealmsResponse>> GetJoinedRealmsInfoAsync(
             GetJoinedRealmsRequest request,
             string userId);
+
+        /// <summary>
+        /// Updates the username for an active account.
+        /// </summary>
+        Task<ResponseStatus> UpdateUsernameAsync(string userId, string username);
+
+        /// <summary>
+        /// Soft-deletes an account and changes its security stamp to revoke existing sign-in cookies.
+        /// </summary>
+        Task<ResponseStatus> SoftDeleteAsync(string userId);
     }
 }

@@ -1,15 +1,11 @@
-// Licensed to the .NET Foundation under one or more agreements.
-// The .NET Foundation licenses this file to you under the MIT license.
-
-
-using System;
 using System.ComponentModel.DataAnnotations;
-using System.Text.Encodings.Web;
-using System.Threading.Tasks;
+using Aether.Data.Models;
+using Aether.GCommon.Validation;
+using Aether.Services.Core.Contracts;
+using Aether.Services.Core.Data;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Aether.Data.Models;
 
 namespace Aether.Web.Areas.Identity.Pages.Account.Manage;
 
@@ -17,45 +13,33 @@ public class IndexModel : PageModel
 {
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly SignInManager<ApplicationUser> _signInManager;
+    private readonly IUserService _userService;
 
     public IndexModel(
         UserManager<ApplicationUser> userManager,
-        SignInManager<ApplicationUser> signInManager)
+        SignInManager<ApplicationUser> signInManager,
+        IUserService userService)
     {
         _userManager = userManager;
         _signInManager = signInManager;
+        _userService = userService;
     }
 
-    /// <summary>
-    ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
-    ///     directly from your code. This API may change or be removed in future releases.
-    /// </summary>
-    public string? Username { get; set; }
-
-    /// <summary>
-    ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
-    ///     directly from your code. This API may change or be removed in future releases.
-    /// </summary>
     [TempData]
     public string? StatusMessage { get; set; }
 
-    /// <summary>
-    ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
-    ///     directly from your code. This API may change or be removed in future releases.
-    /// </summary>
     [BindProperty]
-    public InputModel Input { get; set; } = default!;
+    public InputModel Input { get; set; } = new();
 
-    /// <summary>
-    ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
-    ///     directly from your code. This API may change or be removed in future releases.
-    /// </summary>
     public class InputModel
     {
-        /// <summary>
-        ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
-        ///     directly from your code. This API may change or be removed in future releases.
-        /// </summary>
+        [Required]
+        [StringLength(
+            UserValidationConstants.UsernameMaxLength,
+            MinimumLength = UserValidationConstants.UsernameMinLength)]
+        [Display(Name = "Username")]
+        public string Username { get; set; } = string.Empty;
+
         [Phone]
         [Display(Name = "Phone number")]
         public string? PhoneNumber { get; set; }
@@ -63,21 +47,17 @@ public class IndexModel : PageModel
 
     private async Task LoadAsync(ApplicationUser user)
     {
-        var userName = await _userManager.GetUserNameAsync(user);
-        var phoneNumber = await _userManager.GetPhoneNumberAsync(user);
-
-        Username = userName;
-
         Input = new InputModel
         {
-            PhoneNumber = phoneNumber
+            Username = await _userManager.GetUserNameAsync(user) ?? string.Empty,
+            PhoneNumber = await _userManager.GetPhoneNumberAsync(user)
         };
     }
 
     public async Task<IActionResult> OnGetAsync()
     {
-        var user = await _userManager.GetUserAsync(User);
-        if (user == null)
+        ApplicationUser? user = await _userManager.GetUserAsync(User);
+        if (user is null)
         {
             return NotFound($"Unable to load user with ID '{_userManager.GetUserId(User)}'.");
         }
@@ -88,31 +68,51 @@ public class IndexModel : PageModel
 
     public async Task<IActionResult> OnPostAsync()
     {
-        var user = await _userManager.GetUserAsync(User);
-        if (user == null)
+        ApplicationUser? user = await _userManager.GetUserAsync(User);
+        if (user is null)
         {
             return NotFound($"Unable to load user with ID '{_userManager.GetUserId(User)}'.");
         }
 
         if (!ModelState.IsValid)
         {
-            await LoadAsync(user);
             return Page();
         }
 
-        var phoneNumber = await _userManager.GetPhoneNumberAsync(user);
-        if (Input.PhoneNumber != phoneNumber)
+        string username = Input.Username.Trim();
+        string currentUsername = await _userManager.GetUserNameAsync(user) ?? string.Empty;
+        if (!string.Equals(username, currentUsername, StringComparison.Ordinal))
         {
-            var setPhoneResult = await _userManager.SetPhoneNumberAsync(user, Input.PhoneNumber);
-            if (!setPhoneResult.Succeeded)
+            ResponseStatus usernameStatus = await _userService.UpdateUsernameAsync(user.Id, username);
+            if (usernameStatus != ResponseStatus.Success)
             {
-                StatusMessage = "Unexpected error when trying to set phone number.";
-                return RedirectToPage();
+                if (usernameStatus == ResponseStatus.NotFound)
+                {
+                    return NotFound();
+                }
+
+                ModelState.AddModelError(
+                    "Input.Username",
+                    usernameStatus == ResponseStatus.InvalidRequest
+                        ? "That username is invalid or already taken."
+                        : "We couldn't update your username. Please try again.");
+                return Page();
+            }
+        }
+
+        string? currentPhoneNumber = await _userManager.GetPhoneNumberAsync(user);
+        if (Input.PhoneNumber != currentPhoneNumber)
+        {
+            IdentityResult result = await _userManager.SetPhoneNumberAsync(user, Input.PhoneNumber);
+            if (!result.Succeeded)
+            {
+                ModelState.AddModelError("Input.PhoneNumber", "We couldn't update your phone number.");
+                return Page();
             }
         }
 
         await _signInManager.RefreshSignInAsync(user);
-        StatusMessage = "Your profile has been updated";
+        StatusMessage = "Your profile has been updated.";
         return RedirectToPage();
     }
 }

@@ -1,14 +1,11 @@
-// Licensed to the .NET Foundation under one or more agreements.
-// The .NET Foundation licenses this file to you under the MIT license.
-
-using System;
 using System.ComponentModel.DataAnnotations;
-using System.Threading.Tasks;
+using Aether.Data.Models;
+using Aether.Services.Core.Contracts;
+using Aether.Services.Core.Data;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.Logging;
-using Aether.Data.Models;
 
 namespace Aether.Web.Areas.Identity.Pages.Account.Manage;
 
@@ -16,50 +13,37 @@ public class DeletePersonalDataModel : PageModel
 {
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly SignInManager<ApplicationUser> _signInManager;
+    private readonly IUserService _userService;
     private readonly ILogger<DeletePersonalDataModel> _logger;
 
     public DeletePersonalDataModel(
         UserManager<ApplicationUser> userManager,
         SignInManager<ApplicationUser> signInManager,
+        IUserService userService,
         ILogger<DeletePersonalDataModel> logger)
     {
         _userManager = userManager;
         _signInManager = signInManager;
+        _userService = userService;
         _logger = logger;
     }
 
-    /// <summary>
-    ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
-    ///     directly from your code. This API may change or be removed in future releases.
-    /// </summary>
     [BindProperty]
-    public InputModel Input { get; set; } = default!;
+    public InputModel Input { get; set; } = new();
 
-    /// <summary>
-    ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
-    ///     directly from your code. This API may change or be removed in future releases.
-    /// </summary>
     public class InputModel
     {
-        /// <summary>
-        ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
-        ///     directly from your code. This API may change or be removed in future releases.
-        /// </summary>
         [Required]
         [DataType(DataType.Password)]
-        public string Password { get; set; } = default!;
+        public string Password { get; set; } = string.Empty;
     }
 
-    /// <summary>
-    ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
-    ///     directly from your code. This API may change or be removed in future releases.
-    /// </summary>
     public bool RequirePassword { get; set; }
 
-    public async Task<IActionResult> OnGet()
+    public async Task<IActionResult> OnGetAsync()
     {
-        var user = await _userManager.GetUserAsync(User);
-        if (user == null)
+        ApplicationUser? user = await _userManager.GetUserAsync(User);
+        if (user is null)
         {
             return NotFound($"Unable to load user with ID '{_userManager.GetUserId(User)}'.");
         }
@@ -70,8 +54,8 @@ public class DeletePersonalDataModel : PageModel
 
     public async Task<IActionResult> OnPostAsync()
     {
-        var user = await _userManager.GetUserAsync(User);
-        if (user == null)
+        ApplicationUser? user = await _userManager.GetUserAsync(User);
+        if (user is null)
         {
             return NotFound($"Unable to load user with ID '{_userManager.GetUserId(User)}'.");
         }
@@ -79,6 +63,11 @@ public class DeletePersonalDataModel : PageModel
         RequirePassword = await _userManager.HasPasswordAsync(user);
         if (RequirePassword)
         {
+            if (!ModelState.IsValid)
+            {
+                return Page();
+            }
+
             if (!await _userManager.CheckPasswordAsync(user, Input.Password))
             {
                 ModelState.AddModelError(string.Empty, "Incorrect password.");
@@ -86,17 +75,20 @@ public class DeletePersonalDataModel : PageModel
             }
         }
 
-        var result = await _userManager.DeleteAsync(user);
-        var userId = await _userManager.GetUserIdAsync(user);
-        if (!result.Succeeded)
+        ResponseStatus status = await _userService.SoftDeleteAsync(user.Id);
+        if (status != ResponseStatus.Success)
         {
-            throw new InvalidOperationException($"Unexpected error occurred deleting user.");
+            if (status == ResponseStatus.NotFound)
+            {
+                return NotFound();
+            }
+
+            ModelState.AddModelError(string.Empty, "We couldn't close your account right now. Please try again.");
+            return Page();
         }
 
         await _signInManager.SignOutAsync();
-
-        _logger.LogInformation("User with ID '{UserId}' deleted themselves.", userId);
-
+        _logger.LogInformation("User with ID '{UserId}' soft-deleted their account.", user.Id);
         return Redirect("~/");
     }
 }
