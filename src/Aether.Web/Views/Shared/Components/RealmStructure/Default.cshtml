@@ -13,10 +13,13 @@
 
     </header>
     
-    <button type="button" id="openCreateCategory">Create a category</button>
-    
-    <partial name="~/Views/Realm/_CreateCategoryModal.cshtml"
-             model="new CreateCategoryInputModel { RealmId = Model.RealmId}" />
+    @if (Model.CanManageCategories)
+    {
+        <button type="button" id="openCreateCategory">Create a category</button>
+
+        <partial name="~/Views/Realm/_CreateCategoryModal.cshtml"
+                 model="new CreateCategoryInputModel { RealmId = Model.RealmId}" />
+    }
     
 
     <div class="channel-category">
@@ -59,20 +62,38 @@
         }
     </div>
 
-    <div id="category-menu" class="category-menu" role="group" aria-label="Category options" hidden>
+    @if (Model.CanManageCategories || Model.CanManageChannels)
+    {
+        <div id="category-menu" class="category-menu" role="group" aria-label="Category options" hidden>
 
-        <button type="button" data-action="openRenameCategory">Rename</button>
-        <partial name="~/Views/Realm/_RenameCategoryModal.cshtml" id="rename-category-modal" />
+            @if (Model.CanManageCategories)
+            {
+                <button type="button" data-action="openRenameCategory">Rename</button>
+                <partial name="~/Views/Realm/_RenameCategoryModal.cshtml" id="rename-category-modal" />
+            }
 
-        <button type="button" data-action="openCreateChannel">Add channel</button>
+            @if (Model.CanManageChannels)
+            {
+                <button type="button" data-action="openCreateChannel">Add channel</button>
+            }
 
-        <button type="button" data-action="openDeleteCategory">Delete</button>
-    </div>
+            @if (Model.CanManageCategories)
+            {
+                <button type="button" data-action="openDeleteCategory">Delete</button>
+            }
+        </div>
+    }
 
-    <partial name="~/Views/Realm/_DeleteCategoryModal.cshtml"
-             model="new DeleteCategoryModalViewModel { RealmId = Model.RealmId }" />
+    @if (Model.CanManageCategories)
+    {
+        <partial name="~/Views/Realm/_DeleteCategoryModal.cshtml"
+                 model="new DeleteCategoryModalViewModel { RealmId = Model.RealmId }" />
+    }
 
-    <partial name="~/Views/Realm/_CreateChannelModal.cshtml"
-            model="new CreateChannelInputModel { RealmId = Model.RealmId }" />
+    @if (Model.CanManageChannels)
+    {
+        <partial name="~/Views/Realm/_CreateChannelModal.cshtml"
+                model="new CreateChannelInputModel { RealmId = Model.RealmId }" />
+    }
 </aside>
 

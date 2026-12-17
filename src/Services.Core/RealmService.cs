@@ -134,12 +134,24 @@ namespace Aether.Services.Core
                     };
                 }
 
+                ResponseStatus categoryPermissionStatus = await _permissionService.CheckRealmPermissionAsync(
+                    userId,
+                    realmId,
+                    RealmPermission.ManageCategories);
+
+                ResponseStatus channelPermissionStatus = await _permissionService.CheckRealmPermissionAsync(
+                    userId,
+                    realmId,
+                    RealmPermission.ManageChannels);
+
                 return new GetStructureResponse
                 {
                     RealmId = realm.Id,
                     Status = ResponseStatus.Success,
                     Name = realm.Name,
                     Icon = realm.Icon,
+                    CanManageCategories = categoryPermissionStatus == ResponseStatus.Success,
+                    CanManageChannels = channelPermissionStatus == ResponseStatus.Success,
                     Categories = realm.Categories
                     .Select(category => new CategoryResponse
                     {

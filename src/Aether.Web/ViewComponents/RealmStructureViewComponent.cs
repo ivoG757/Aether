@@ -38,6 +38,8 @@ namespace Aether.Web.ViewComponents
                 RealmId = realmId,
                 Name = response.Name,
                 Icon = response.Icon,
+                CanManageCategories = response.CanManageCategories,
+                CanManageChannels = response.CanManageChannels,
 
                 Categories = response.Categories.Select(category => new CategoryViewModel
                 {
