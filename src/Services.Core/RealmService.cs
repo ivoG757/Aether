@@ -1,4 +1,5 @@
 using Aether.Data.Models;
+using Aether.Data.Models.Enums;
 using Aether.Data.Repositories.Contracts;
 using Aether.Services.Common.Validation;
 using Aether.Services.Core.Contracts;
@@ -15,12 +16,18 @@ namespace Aether.Services.Core
     {
         private readonly ILogger<RealmService> _logger;
         private readonly IRealmRepository _realmRepository;
+        private readonly IChannelRepository _channelRepository;
+        private readonly IPermissionService _permissionService;
         private readonly UserManager<ApplicationUser> _userManager;
         public RealmService(IRealmRepository repository,
             UserManager<ApplicationUser> userManager,
+            IPermissionService permissionService,
+            IChannelRepository channelRepository,
             ILogger<RealmService> logger)
         {
             _realmRepository = repository;
+            _channelRepository = channelRepository;
+            _permissionService = permissionService;
             _userManager = userManager;
             _logger = logger;
         }
@@ -102,13 +109,22 @@ namespace Aether.Services.Core
 
             try
             {
+                var visibleChannelIds = await _permissionService
+                    .GetPermittedChannelIdsAsync(userId,realmId,RealmPermission.ViewChannel);
+
                 Realm? realm = await _realmRepository
                     .AllAsNoTracking()
                     .AsSplitQuery()
-                    .Include(r => r.Categories).ThenInclude(c => c.Channels)
+                    .Include(r => r.Categories)
+                    .ThenInclude(category => 
+                        category.Channels.Where(channel => visibleChannelIds.Contains(channel.Id)))
+
                     .SingleOrDefaultAsync(r =>
-                    r.Id == realmId &&
-                    r.Members.Any(m => m.UserId == userId && !m.IsDeleted));
+                        r.Id == realmId &&
+                        r.Members.Any(m =>
+                            m.UserId == userId &&
+                            !m.IsDeleted &&
+                            !m.User.IsDeleted));
 
                 if (realm == null)
                 {
@@ -124,7 +140,8 @@ namespace Aether.Services.Core
                     Status = ResponseStatus.Success,
                     Name = realm.Name,
                     Icon = realm.Icon,
-                    Categories = realm.Categories.Select(category => new CategoryResponse
+                    Categories = realm.Categories.Where(category => category.Channels.Any())
+                    .Select(category => new CategoryResponse
                     {
                         Id = category.Id,
                         Name = category.Name,
@@ -245,6 +262,7 @@ namespace Aether.Services.Core
                     Status = ResponseStatus.GeneralError
                 };
             }
+
         }
     }
 }

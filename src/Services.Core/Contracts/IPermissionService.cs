@@ -72,5 +72,40 @@ namespace Aether.Services.Core.Contracts
             Guid channelId,
             Guid realmId,
             RealmPermission permission);
+
+        /// <summary>
+        /// Retrieves the identifiers of channels within a realm that a user is permitted to access
+        /// with the specified permission.
+        /// </summary>
+        /// <remarks>
+        /// Only active realm members are considered.
+        /// The realm owner and members with the Administrator permission bypass
+        /// channel-level permission evaluation.
+        ///
+        /// For other members, permissions are evaluated across all assigned roles:
+        /// <list type="bullet">
+        /// <item>
+        /// An explicit channel allow on any assigned role grants access.
+        /// </item>
+        /// <item>
+        /// If no explicit allow exists, a realm-level permission grants access
+        /// only if no assigned role explicitly denies that permission in the channel.
+        /// </item>
+        /// <item>
+        /// If neither condition is satisfied, the channel is excluded from the result.
+        /// </item>
+        /// </list>
+        ///
+        /// Explicit channel allows take precedence over channel denials,
+        /// while channel denials take precedence over inherited realm permissions.
+        /// </remarks>
+        /// <param name="userId">The identifier of the user whose channel access is being evaluated.</param>
+        /// <param name="realmId">The identifier of the realm whose channels are being evaluated.</param>
+        /// <param name="permission">The permission flag required to access the channels.</param>
+        /// <returns>A readonly collection of identifiers for channels where the user has the specified permission.</returns>
+        Task<IReadOnlyCollection<Guid>> GetPermittedChannelIdsAsync(
+            string userId,
+            Guid realmId,
+            RealmPermission permission);
     }
 }

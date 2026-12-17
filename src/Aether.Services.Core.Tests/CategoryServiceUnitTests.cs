@@ -1,12 +1,10 @@
 using Aether.Data.Models;
 using Aether.Data.Models.Enums;
 using Aether.Data.Repositories.Contracts;
-using Aether.Services.Core;
 using Aether.Services.Core.Contracts;
 using Aether.Services.Core.Data;
 using Microsoft.Extensions.Logging;
 using MockQueryable;
-using MockQueryable.EntityFrameworkCore;
 using Moq;
 using Services.Core.Data.Category;
 using Services.Core.Data.Category.Request;

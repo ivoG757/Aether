@@ -12,6 +12,7 @@
 
   <ItemGroup>
     <Folder Include="Category\Response\" />
+    <Folder Include="Permission\" />
   </ItemGroup>
 
 </Project>

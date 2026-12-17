@@ -62,6 +62,7 @@ namespace Aether.Services.Core
             return (access.IsOwner || access.HasPermission) ? ResponseStatus.Success : ResponseStatus.Forbidden;
         }
 
+
         public async Task<ResponseStatus> CheckChannelPermissionAsync(string userId, Guid ChannelId, Guid realmId, RealmPermission permission)
         {
             if (string.IsNullOrWhiteSpace(userId) ||
@@ -72,10 +73,40 @@ namespace Aether.Services.Core
                 return ResponseStatus.InvalidRequest;
             }
 
-            var access = await _channelRepository
+            var access = await BuildChannelAccessQuery(userId, realmId, permission)
+                .FirstOrDefaultAsync(channel => channel.ChannelId == ChannelId);
+
+            if (access is null || !access.IsActiveMember)
+            {
+                return ResponseStatus.NotFound;
+            }
+
+            return access.IsOwner || access.IsAdministrator || access.IsPermitted ? ResponseStatus.Success : ResponseStatus.Forbidden;
+        }
+        public async Task<IReadOnlyCollection<Guid>> GetPermittedChannelIdsAsync(string userId, Guid realmId, RealmPermission permission)
+        {
+            if (string.IsNullOrWhiteSpace(userId) ||
+                realmId == Guid.Empty || 
+                permission == RealmPermission.None)
+            {
+                return Array.Empty<Guid>();
+            }
+
+            return await BuildChannelAccessQuery(userId, realmId, permission)
+                .Where(channel => channel.IsActiveMember && 
+                (channel.IsOwner || channel.IsAdministrator || channel.IsPermitted))
+                .Select(channel => channel.ChannelId)
+                .ToListAsync();
+        }
+
+        private IQueryable<ChannelAccessProjection> BuildChannelAccessQuery(string userId, Guid realmId, RealmPermission permission)
+        {
+            return _channelRepository
                 .AllAsNoTracking()
-                .Where(channel => channel.RealmId == realmId && channel.Id == ChannelId)
-                .Select(channel => new {
+                .Where(channel => channel.RealmId == realmId)
+                .Select(channel => new ChannelAccessProjection
+                {
+                    ChannelId = channel.Id,
 
                     IsOwner = channel.Category.Realm.OwnerId == userId,
 
@@ -91,36 +122,37 @@ namespace Aether.Services.Core
                     member.Roles.Any(assignment =>
                         (assignment.Role.Permissions & RealmPermission.Administrator) != RealmPermission.None)),
 
-                    //if a role is explicitly allowed OR if the role is general realm role AND is not explicitly denied
                     IsPermitted = channel.Category.Realm.Members.Any(m =>
-                    m.UserId == userId &&
-                    !m.IsDeleted &&
-                    !m.User.IsDeleted &&
-                    (m.Roles.Any(rur =>
-                        rur.Role.ChannelPermissions.Any(p =>
-                        p.ChannelId == channel.Id &&
-                        p.RealmId == channel.RealmId &&
+                   m.UserId == userId &&
+                   !m.IsDeleted &&
+                   !m.User.IsDeleted &&
+                   (m.Roles.Any(rur =>
+                       rur.Role.ChannelPermissions.Any(p =>
+                       p.ChannelId == channel.Id &&
+                       p.RealmId == channel.RealmId &&
 
 
-                        //is role explicitly allowed
-                        p.AllowedPermissions.HasFlag(permission) && !p.DeniedPermissions.HasFlag(permission)))
-                        ||
+                       //is role explicitly allowed
+                       p.AllowedPermissions.HasFlag(permission) && !p.DeniedPermissions.HasFlag(permission)))
+                       ||
 
-                    // is role general realm role AND is it not denied
-                    (m.Roles.Any(rur =>
-                        rur.Role.Permissions.HasFlag(permission)) && !m.Roles.Any(rur =>
-                        rur.Role.ChannelPermissions.Any(p =>
-                        p.ChannelId == channel.Id &&
-                        p.RealmId == channel.RealmId &&
-                        p.DeniedPermissions.HasFlag(permission))))))
-                }).FirstOrDefaultAsync();
+                   // is role general realm role AND is it not denied
+                   (m.Roles.Any(rur =>
+                       rur.Role.Permissions.HasFlag(permission)) && !m.Roles.Any(rur =>
+                       rur.Role.ChannelPermissions.Any(p =>
+                       p.ChannelId == channel.Id &&
+                       p.RealmId == channel.RealmId &&
+                       p.DeniedPermissions.HasFlag(permission))))))
+                });
+        }
 
-            if (access is null || !access.IsActiveMember)
-            {
-                return ResponseStatus.NotFound;
-            }
-
-            return access.IsOwner || access.IsAdministrator || access.IsPermitted ? ResponseStatus.Success : ResponseStatus.Forbidden;
+        private sealed class ChannelAccessProjection
+        {
+            public Guid ChannelId { get; set; }
+            public bool IsOwner { get; set; }
+            public bool IsActiveMember { get; set; }
+            public bool IsAdministrator { get; set; }
+            public bool IsPermitted { get; set; }
         }
     }
 }

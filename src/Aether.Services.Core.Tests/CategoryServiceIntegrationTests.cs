@@ -344,6 +344,11 @@ namespace Aether.Services.Core.Tests
             {
                 return Task.FromResult(responseStatus);
             }
+
+            public Task<IReadOnlyCollection<Guid>> GetPermittedChannelIdsAsync(string userId, Guid realmId, RealmPermission permission)
+            {
+                return Task.FromResult<IReadOnlyCollection<Guid>>(Array.Empty<Guid>());
+            }
         }
 
         private sealed class TestDatabase : IAsyncDisposable
