@@ -1,4 +1,5 @@
 using Aether.Data.Models;
+using Aether.Data.Models.Constants;
 using Aether.Data.Models.Enums;
 using Aether.Data.Repositories.Contracts;
 using Aether.Services.Common.Validation;
@@ -57,24 +58,31 @@ namespace Aether.Services.Core
 
             Realm realm = new()
             {
+                Id = Guid.NewGuid(),
                 Name = request.RealmName,
                 Description = request.Description?.Trim(),
                 Icon = request.Icon,
                 CreatedAt = DateTime.UtcNow,
+                OwnerId = user.Id,
                 Owner = user,
                 InviteCode = Guid.NewGuid().ToString("N"),
                 IsPublic = request.IsPublic
             };
+
+            Role memberRole = CreateDefaultMemberRole(realm);
+            realm.Roles.Add(memberRole);
 
             RealmUser ownerMembership = new()
             {
                 RealmId = realm.Id,
                 Realm = realm,
                 UserId = user.Id,
+                User = user,
                 JoinedAt = DateTime.UtcNow
             };
 
             realm.Members.Add(ownerMembership);
+            AddDefaultMemberRole(ownerMembership, memberRole);
 
             try
             {
@@ -380,6 +388,8 @@ namespace Aether.Services.Core
 
                 Realm? realm = await _realmRepository
                     .All()
+                    .AsSplitQuery()
+                    .Include(realm => realm.Roles)
                     .Include(realm => realm.Members)
                     .ThenInclude(membership => membership.Roles)
                     .SingleOrDefaultAsync(realm => realm.InviteCode == code);
@@ -392,11 +402,18 @@ namespace Aether.Services.Core
                     };
                 }
 
+                Role memberRole = GetOrCreateDefaultMemberRole(realm);
+
                 RealmUser? membership = realm.Members
                     .SingleOrDefault(membership => membership.UserId == userId);
 
                 if (membership is not null && !membership.IsDeleted)
                 {
+                    if (AddDefaultMemberRole(membership, memberRole))
+                    {
+                        await _realmRepository.SaveChangesAsync();
+                    }
+
                     return new JoinRealmResponse
                     {
                         Status = ResponseStatus.Success,
@@ -406,20 +423,30 @@ namespace Aether.Services.Core
 
                 if (membership is null)
                 {
-                    realm.Members.Add(new RealmUser
+                    membership = new RealmUser
                     {
                         RealmId = realm.Id,
                         UserId = userId,
+                        User = user,
                         JoinedAt = DateTime.UtcNow
-                    });
+                    };
+                    realm.Members.Add(membership);
                 }
                 else
                 {
-                    // A returning member should not regain roles from an old membership.
-                    membership.Roles.Clear();
+                    // A returning member keeps the default role but does not regain old custom roles.
+                    foreach (RealmUserRole roleAssignment in membership.Roles
+                                 .Where(assignment => assignment.RoleId != memberRole.Id)
+                                 .ToList())
+                    {
+                        membership.Roles.Remove(roleAssignment);
+                    }
+
                     membership.IsDeleted = false;
                     membership.JoinedAt = DateTime.UtcNow;
                 }
+
+                AddDefaultMemberRole(membership, memberRole);
 
                 await _realmRepository.SaveChangesAsync();
 
@@ -438,6 +465,54 @@ namespace Aether.Services.Core
                     Status = ResponseStatus.GeneralError
                 };
             }
+        }
+
+        private static Role GetOrCreateDefaultMemberRole(Realm realm)
+        {
+            Role? role = realm.Roles.FirstOrDefault(role =>
+                string.Equals(role.Name, RealmRoleDefaults.MemberName, StringComparison.OrdinalIgnoreCase));
+
+            if (role is not null)
+            {
+                return role;
+            }
+
+            role = CreateDefaultMemberRole(realm);
+            realm.Roles.Add(role);
+            return role;
+        }
+
+        private static Role CreateDefaultMemberRole(Realm realm)
+        {
+            return new Role
+            {
+                Id = Guid.NewGuid(),
+                RealmId = realm.Id,
+                Realm = realm,
+                Name = RealmRoleDefaults.MemberName,
+                Description = RealmRoleDefaults.MemberDescription,
+                HexColor = RealmRoleDefaults.MemberHexColor,
+                Permissions = RealmRoleDefaults.MemberPermissions
+            };
+        }
+
+        private static bool AddDefaultMemberRole(RealmUser membership, Role role)
+        {
+            if (membership.Roles.Any(assignment => assignment.RoleId == role.Id))
+            {
+                return false;
+            }
+
+            membership.Roles.Add(new RealmUserRole
+            {
+                RealmId = membership.RealmId,
+                UserId = membership.UserId,
+                RoleId = role.Id,
+                Membership = membership,
+                Role = role
+            });
+
+            return true;
         }
     }
 }
