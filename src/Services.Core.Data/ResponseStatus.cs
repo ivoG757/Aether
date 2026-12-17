@@ -1,5 +1,8 @@
 ﻿namespace Aether.Services.Core.Data
 {
+    /// <summary>
+    /// The response status contract for all of Aether's services
+    /// </summary>
     public enum ResponseStatus
     {
         Success = 0,

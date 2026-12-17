@@ -21,19 +21,35 @@ namespace Aether.Web.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Index(int page = 1)
+        public async Task<IActionResult> Index(int page = 1, string? searchTerm = null)
         {
             const int pageSize = 10; // TODO: make this configurable
 
             page = Math.Max(page, 1);
+            searchTerm = searchTerm?.Trim();
+            string userId = GetUserId();
+
+            int totalCount = await _userService.GetJoinedRealmsCountAsync(userId, searchTerm);
+            int totalPages = (int)Math.Ceiling((double)totalCount / pageSize);
+
+            if (totalPages == 0)
+            {
+                page = 1;
+            }
+            else if (page > totalPages)
+            {
+                return RedirectToAction(nameof(Index), new { page = totalPages, searchTerm });
+            }
 
             GetJoinedRealmsRequest request = new()
             {
+                SearchTerm = searchTerm,
                 Skip = (page - 1) * pageSize,
                 Take = pageSize
             };
 
-            IReadOnlyCollection<JoinedRealmsResponse> realms = await _userService.GetJoinedRealmsInfoAsync(request, GetUserId());
+            IReadOnlyCollection<JoinedRealmsResponse> realms =
+                await _userService.GetJoinedRealmsInfoAsync(request, userId);
 
             DashboardViewModel viewModel = new()
             {
@@ -44,7 +60,10 @@ namespace Aether.Web.Controllers
                     RealmDescription = realm.Description,
                     Icon = realm.Icon,
                     MemberCount = realm.MemberCount
-                }).ToArray()
+                }).ToArray(),
+                PageNumber = page,
+                TotalPages = totalPages,
+                SearchTerm = searchTerm
             };
 
             return View(viewModel);

@@ -34,13 +34,9 @@ namespace Aether.Services.Core
             int skip = Math.Max(request.Skip, 0);
             int take = Math.Clamp(request.Take, 1, 50);
 
-            return await _realmUserRepository
-                .AllAsNoTracking()
-                .Where(membership =>
-                    membership.UserId == userId &&
-                    !membership.IsDeleted &&
-                    !membership.User.IsDeleted)
+            return await GetActiveMembershipsForUser(userId, request.SearchTerm)
                 .OrderBy(membership => membership.JoinedAt)
+                .ThenBy(membership => membership.RealmId)
                 .Skip(skip)
                 .Take(take)
                 .Select(membership => new JoinedRealmsResponse
@@ -53,6 +49,32 @@ namespace Aether.Services.Core
                         !member.IsDeleted && !member.User.IsDeleted)
                 })
                 .ToArrayAsync();
+        }
+
+        public Task<int> GetJoinedRealmsCountAsync(string userId, string? searchTerm)
+        {
+            return GetActiveMembershipsForUser(userId, searchTerm).CountAsync();
+        }
+
+        private IQueryable<RealmUser> GetActiveMembershipsForUser(string userId, string? searchTerm)
+        {
+            IQueryable<RealmUser> memberships = _realmUserRepository
+                .AllAsNoTracking()
+                .Where(membership =>
+                    membership.UserId == userId &&
+                    !membership.IsDeleted &&
+                    !membership.User.IsDeleted);
+
+            string normalizedSearchTerm = searchTerm?.Trim() ?? string.Empty;
+            if (normalizedSearchTerm.Length == 0)
+            {
+                return memberships;
+            }
+
+            return memberships.Where(membership =>
+                membership.Realm.Name.Contains(normalizedSearchTerm) ||
+                (membership.Realm.Description != null &&
+                 membership.Realm.Description.Contains(normalizedSearchTerm)));
         }
 
         public async Task<ResponseStatus> UpdateUsernameAsync(string userId, string username)

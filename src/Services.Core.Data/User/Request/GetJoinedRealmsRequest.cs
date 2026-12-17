@@ -2,6 +2,8 @@ namespace Aether.Services.Core.Data.User.Request
 {
     public class GetJoinedRealmsRequest
     {
+        public string? SearchTerm { get; set; }
+
         /// <summary>
         /// The number of realms to return. Defaults to 10.
         /// </summary>
