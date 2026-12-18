@@ -187,9 +187,11 @@
         try {
             await sendMessage(text, realmId, activeChannelId, tokenInput.value);
 
-            draft.value = "";
-
-            chatStatus.textContent = "Message sent. Message history is not displayed yet.";
+            // Temporary tradeoff: without SignalR, reload this channel to fetch the new message.
+            // Other members won't see it until their page refreshes too.
+            const pageUrl = new URL(window.location.href);
+            pageUrl.searchParams.set("channelId", activeChannelId);
+            window.location.assign(pageUrl);
 
         } catch (error) {
 
