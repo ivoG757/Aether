@@ -1,4 +1,5 @@
 using Aether.Data.Models;
+using Aether.Data.Common.Enums;
 using Aether.Data.Repositories.Contracts;
 using Aether.GCommon.Validation;
 using Aether.GCommon.Pagination;
@@ -6,7 +7,6 @@ using Aether.Services.Core.Contracts;
 using Aether.Services.Core.Data;
 using Aether.Services.Core.Data.User.Request;
 using Aether.Services.Core.Data.User.Response;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -15,16 +15,16 @@ namespace Aether.Services.Core
     public class UserService : IUserService
     {
         private readonly IRealmUserRepository _realmUserRepository;
-        private readonly UserManager<ApplicationUser> _userManager;
+        private readonly IUserRepository _userRepository;
         private readonly ILogger<UserService> _logger;
 
         public UserService(
             IRealmUserRepository realmUserRepository,
-            UserManager<ApplicationUser> userManager,
+            IUserRepository userRepository,
             ILogger<UserService> logger)
         {
             _realmUserRepository = realmUserRepository;
-            _userManager = userManager;
+            _userRepository = userRepository;
             _logger = logger;
         }
 
@@ -90,27 +90,8 @@ namespace Aether.Services.Core
 
             try
             {
-                ApplicationUser? user = await _userManager.FindByIdAsync(userId);
-                if (user is null || user.IsDeleted)
-                {
-                    return ResponseStatus.NotFound;
-                }
-
-                IdentityResult result = await _userManager.SetUserNameAsync(user, trimmedUsername);
-                if (result.Succeeded)
-                {
-                    return ResponseStatus.Success;
-                }
-
-                _logger.LogWarning(
-                    "Could not update username for user {UserId}: {Errors}",
-                    userId,
-                    string.Join(", ", result.Errors.Select(error => error.Code)));
-
-                return result.Errors.Any(error =>
-                    error.Code is "DuplicateUserName" or "InvalidUserName")
-                    ? ResponseStatus.InvalidRequest
-                    : ResponseStatus.GeneralError;
+                UserRepositoryStatus status = await _userRepository.SetUsernameAsync(userId, trimmedUsername);
+                return MapUserRepositoryStatus(status);
             }
             catch (Exception exception)
             {
@@ -128,31 +109,25 @@ namespace Aether.Services.Core
 
             try
             {
-                ApplicationUser? user = await _userManager.FindByIdAsync(userId);
-                if (user is null)
-                {
-                    return ResponseStatus.NotFound;
-                }
-
-                user.IsDeleted = true;
-                IdentityResult result = await _userManager.UpdateSecurityStampAsync(user);
-                if (!result.Succeeded)
-                {
-                    _logger.LogError(
-                        "Failed to soft-delete user {UserId}: {Errors}",
-                        userId,
-                        string.Join(", ", result.Errors.Select(error => error.Code)));
-
-                    return ResponseStatus.GeneralError;
-                }
-
-                return ResponseStatus.Success;
+                UserRepositoryStatus status = await _userRepository.SoftDeleteAsync(userId);
+                return MapUserRepositoryStatus(status);
             }
             catch (Exception exception)
             {
                 _logger.LogError(exception, "Failed to soft-delete user {UserId}", userId);
                 return ResponseStatus.GeneralError;
             }
+        }
+
+        private static ResponseStatus MapUserRepositoryStatus(UserRepositoryStatus status)
+        {
+            return status switch
+            {
+                UserRepositoryStatus.Success => ResponseStatus.Success,
+                UserRepositoryStatus.InvalidRequest => ResponseStatus.InvalidRequest,
+                UserRepositoryStatus.NotFound => ResponseStatus.NotFound,
+                _ => ResponseStatus.GeneralError
+            };
         }
     }
 }

@@ -1,13 +1,13 @@
 using Aether.Data.Models;
 using Aether.Data.Models.Constants;
 using Aether.Data.Models.Enums;
+using Aether.Data.Common.Enums;
 using Aether.Data.Repositories.Contracts;
 using Aether.Services.Common.Validation;
 using Aether.Services.Core.Contracts;
 using Aether.Services.Core.Data;
 using Aether.Services.Core.Data.Realm.Request;
 using Aether.Services.Core.Data.Realm.Response;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -17,11 +17,13 @@ namespace Aether.Services.Core
     {
         private readonly ILogger<RealmService> _logger;
         private readonly IRealmRepository _realmRepository;
+        private readonly IRealmUserRoleRepository _realmUserRoleRepository;
         private readonly IChannelRepository _channelRepository;
         private readonly IPermissionService _permissionService;
-        private readonly UserManager<ApplicationUser> _userManager;
+        private readonly IUserRepository _userRepository;
         public RealmService(IRealmRepository repository,
-            UserManager<ApplicationUser> userManager,
+            IRealmUserRoleRepository realmUserRoleRepository,
+            IUserRepository userRepository,
             IPermissionService permissionService,
             IChannelRepository channelRepository,
             ILogger<RealmService> logger)
@@ -29,7 +31,8 @@ namespace Aether.Services.Core
             _realmRepository = repository;
             _channelRepository = channelRepository;
             _permissionService = permissionService;
-            _userManager = userManager;
+            _userRepository = userRepository;
+            _realmUserRoleRepository = realmUserRoleRepository;
             _logger = logger;
         }
         public async Task<CreateRealmResponse> CreateAsync(CreateRealmRequest request, string userId)
@@ -46,13 +49,14 @@ namespace Aether.Services.Core
                 };
             }
 
-            ApplicationUser? user = await _userManager.FindByIdAsync(userId);
-
-            if (user == null || user.IsDeleted)
+            UserRepositoryStatus userStatus = await _userRepository.GetActiveUserStatusAsync(userId);
+            if (userStatus != UserRepositoryStatus.Success)
             {
                 return new CreateRealmResponse
                 {
-                    Status = ResponseStatus.InvalidRequest
+                    Status = userStatus == UserRepositoryStatus.GeneralError
+                        ? ResponseStatus.GeneralError
+                        : ResponseStatus.InvalidRequest
                 };
             }
 
@@ -63,8 +67,7 @@ namespace Aether.Services.Core
                 Description = request.Description?.Trim(),
                 Icon = request.Icon,
                 CreatedAt = DateTime.UtcNow,
-                OwnerId = user.Id,
-                Owner = user,
+                OwnerId = userId,
                 InviteCode = Guid.NewGuid().ToString("N"),
                 IsPublic = request.IsPublic
             };
@@ -76,8 +79,7 @@ namespace Aether.Services.Core
             {
                 RealmId = realm.Id,
                 Realm = realm,
-                UserId = user.Id,
-                User = user,
+                UserId = userId,
                 JoinedAt = DateTime.UtcNow
             };
 
@@ -320,12 +322,14 @@ namespace Aether.Services.Core
 
             try
             {
-                ApplicationUser? user = await _userManager.FindByIdAsync(userId);
-                if (user is null || user.IsDeleted)
+                UserRepositoryStatus userStatus = await _userRepository.GetActiveUserStatusAsync(userId);
+                if (userStatus != UserRepositoryStatus.Success)
                 {
                     return new GetRealmInvitePreviewResponse
                     {
-                        Status = ResponseStatus.NotFound
+                        Status = userStatus == UserRepositoryStatus.GeneralError
+                            ? ResponseStatus.GeneralError
+                            : ResponseStatus.NotFound
                     };
                 }
 
@@ -377,12 +381,14 @@ namespace Aether.Services.Core
 
             try
             {
-                ApplicationUser? user = await _userManager.FindByIdAsync(userId);
-                if (user is null || user.IsDeleted)
+                UserRepositoryStatus userStatus = await _userRepository.GetActiveUserStatusAsync(userId);
+                if (userStatus != UserRepositoryStatus.Success)
                 {
                     return new JoinRealmResponse
                     {
-                        Status = ResponseStatus.NotFound
+                        Status = userStatus == UserRepositoryStatus.GeneralError
+                            ? ResponseStatus.GeneralError
+                            : ResponseStatus.NotFound
                     };
                 }
 
@@ -426,8 +432,8 @@ namespace Aether.Services.Core
                     membership = new RealmUser
                     {
                         RealmId = realm.Id,
+                        Realm = realm,
                         UserId = userId,
-                        User = user,
                         JoinedAt = DateTime.UtcNow
                     };
                     realm.Members.Add(membership);
@@ -435,12 +441,13 @@ namespace Aether.Services.Core
                 else
                 {
                     // A returning member keeps the default role but does not regain old custom roles.
-                    foreach (RealmUserRole roleAssignment in membership.Roles
-                                 .Where(assignment => assignment.RoleId != memberRole.Id)
-                                 .ToList())
-                    {
-                        membership.Roles.Remove(roleAssignment);
-                    }
+                    await _realmUserRoleRepository
+                        .All()
+                        .Where(assignment =>
+                            assignment.RealmId == realm.Id &&
+                            assignment.UserId == userId &&
+                            assignment.RoleId != memberRole.Id)
+                        .ExecuteDeleteAsync();
 
                     membership.IsDeleted = false;
                     membership.JoinedAt = DateTime.UtcNow;
@@ -454,6 +461,52 @@ namespace Aether.Services.Core
                 {
                     Status = ResponseStatus.Success,
                     RealmId = realm.Id
+                };
+            }
+            catch (DbUpdateException exception)
+            {
+                string affectedEntries = exception is DbUpdateConcurrencyException concurrencyException
+                    ? string.Join(", ", concurrencyException.Entries.Select(entry =>
+                        $"{entry.Metadata.ClrType.Name} ({entry.State})"))
+                    : "Not available for this database error";
+
+                _logger.LogWarning(exception,
+                    "Database write conflict while user {UserId} joined with invite code. Affected entries: {AffectedEntries}",
+                    userId,
+                    affectedEntries);
+
+                try
+                {
+                    // A second join request may have completed the membership while this one was saving.
+                    Guid? joinedRealmId = await _realmRepository
+                        .AllAsNoTracking()
+                        .Where(realm => realm.InviteCode == code &&
+                            realm.Members.Any(membership =>
+                                membership.UserId == userId &&
+                                !membership.IsDeleted &&
+                                !membership.User.IsDeleted))
+                        .Select(realm => (Guid?)realm.Id)
+                        .SingleOrDefaultAsync();
+
+                    if (joinedRealmId.HasValue)
+                    {
+                        return new JoinRealmResponse
+                        {
+                            Status = ResponseStatus.Success,
+                            RealmId = joinedRealmId.Value
+                        };
+                    }
+                }
+                catch (Exception refreshException)
+                {
+                    _logger.LogError(refreshException,
+                        "Could not verify membership after a concurrent join for user {UserId}",
+                        userId);
+                }
+
+                return new JoinRealmResponse
+                {
+                    Status = ResponseStatus.GeneralError
                 };
             }
             catch (Exception ex)
