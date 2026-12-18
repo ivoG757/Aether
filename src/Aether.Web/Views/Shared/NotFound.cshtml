@@ -1,0 +1,11 @@
+@{
+    Layout = "_ErrorLayout";
+    ViewData["Title"] = "Page not found";
+}
+
+<section class="error-card" aria-labelledby="error-title">
+    <p class="error-code">404</p>
+    <h1 id="error-title">Page not found</h1>
+    <p class="error-description">We couldn't find the page you asked for.</p>
+    <a class="error-link" asp-controller="Home" asp-action="Index">Back to Aether</a>
+</section>

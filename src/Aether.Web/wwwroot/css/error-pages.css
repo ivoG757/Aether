@@ -1,0 +1,53 @@
+.error-page {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+}
+
+.error-card {
+    width: min(100%, 480px);
+    padding: 32px;
+    border: 1px solid var(--line);
+    background: #101010;
+}
+
+.error-code {
+    margin: 0 0 8px;
+    color: var(--muted);
+    font-size: 0.875rem;
+}
+
+.error-card h1 {
+    margin: 0;
+    font-size: clamp(1.75rem, 5vw, 2.25rem);
+    line-height: 1.15;
+}
+
+.error-description {
+    margin: 12px 0 24px;
+    color: var(--muted);
+}
+
+.error-request-id {
+    margin: 0 0 24px;
+    color: var(--muted);
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+}
+
+.error-request-id code {
+    color: var(--text);
+}
+
+.error-link {
+    display: inline-block;
+    padding: 9px 14px;
+    border: 1px solid var(--line);
+    color: var(--text);
+    text-decoration: none;
+}
+
+.error-link:hover {
+    background: #1c1c1c;
+}

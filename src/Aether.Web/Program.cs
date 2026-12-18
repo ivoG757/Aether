@@ -38,6 +38,13 @@ else
 }
 
 app.UseHttpsRedirection();
+
+// Render HTML error pages for the website, while keeping API responses unchanged.
+app.UseWhen(context => !context.Request.Path.StartsWithSegments("/api"), branch =>
+{
+    branch.UseStatusCodePagesWithReExecute("/Home/Status/{0}");
+});
+
 app.UseRouting();
 
 app.UseAuthentication();
@@ -52,7 +59,5 @@ app.MapControllerRoute(
 
 app.MapRazorPages()
    .WithStaticAssets();
-
-//app.UseStatusCodePagesWithReExecute("/Error/{0}");
 
 app.Run();

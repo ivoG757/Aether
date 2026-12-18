@@ -20,10 +20,37 @@ namespace Aether.Web.Controllers
         }
 
         [AllowAnonymous]
+        [IgnoreAntiforgeryToken]
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         public IActionResult Error()
         {
-            return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+            Response.StatusCode = StatusCodes.Status500InternalServerError;
+            return View(
+                new ErrorViewModel 
+            {
+                RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier 
+            });
+        }
+
+        [AllowAnonymous]
+        [IgnoreAntiforgeryToken]
+        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+        [Route("Home/Status/{statusCode:int}")]
+        public IActionResult StatusPage(int statusCode)
+        {
+            Response.StatusCode = statusCode;
+
+            if (statusCode == StatusCodes.Status404NotFound)
+            {
+                return View("NotFound");
+            }
+
+            if (statusCode == StatusCodes.Status500InternalServerError)
+            {
+                return View("Error", new ErrorViewModel { RequestId = HttpContext.TraceIdentifier });
+            }
+
+            return new EmptyResult();
         }
     }
 }
