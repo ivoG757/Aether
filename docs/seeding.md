@@ -18,10 +18,10 @@ Fixed identifiers are used for the demonstration records so the seeder can recog
 
 Seeding is configured through EF Core's `UseSeeding` and `UseAsyncSeeding` methods in `DatabaseExtensions`. Both methods perform the same operations, using synchronous and asynchronous database access respectively.
 
-To initialize the database, run:
+From the repository root, run:
 
 ```powershell
-dotnet ef database update --project Aether.Data --startup-project Aether.Web
+dotnet ef database update --project src/Aether.Data --startup-project src/Aether.Web
 ```
 
-The connection string is configured through User Secrets and is, of coarse, not included in the repository.
+The connection string is stored in User Secrets and is not included in the repository.

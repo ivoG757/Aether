@@ -65,13 +65,4 @@ The permission-checking methods return a `ResponseStatus` indicating the outcome
 - `NotFound`: The requested realm or channel, or the user's active membership, could not be found.
 - `InvalidRequest`: One or more arguments are invalid.
 
-`GetPermittedChannelIdsAsync` returns an empty collection instead of a `ResponseStatus` when its arguments are invalid or no accessible channels are found.
-
-### Response statuses
-
-The service returns a `ResponseStatus` indicating the outcome:
-
-- `Success`: The user is authorized to perform the requested operation.
-- `Forbidden`: The user is an active member but lacks the required permission.
-- `NotFound`: The requested realm or channel, or the user's active membership, could not be found.
-- `InvalidRequest`: One or more arguments are invalid.
+`GetPermittedChannelIdsAsync` returns an empty collection when its arguments are invalid or no channels are accessible.

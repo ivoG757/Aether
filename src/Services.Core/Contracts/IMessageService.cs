@@ -7,8 +7,8 @@ namespace Aether.Services.Core.Contracts
     {
         /// <summary>
         /// Retrieves a page of messages from a text channel.
-        /// The service currently checks for an active membership in the channel's realm;
-        /// role-based channel permissions are not yet enforced.
+        /// The service checks the ViewChannel permission before returning messages.
+        /// Deleted authors are shown as “Deleted User” with no profile picture.
         /// </summary>
         /// <param name="request">Contains the realm ID, channel ID, and pagination settings.</param>
         /// <param name="userId">The identifier of the user requesting the messages.</param>
@@ -19,8 +19,7 @@ namespace Aether.Services.Core.Contracts
 
         /// <summary>
         /// Creates a message in a text channel.
-        /// The service currently checks for an active membership and a non-deleted user account;
-        /// role-based channel permissions are not yet enforced.
+        /// The service checks the SendMessages permission before creating a message.
         /// </summary>
         /// <param name="request">Contains the realm ID, channel ID, and message content.</param>
         /// <param name="userId">The identifier of the user creating the message.</param>

@@ -2,11 +2,11 @@
 
 ### Realm
 
-A `Realm` represents a community within Aether. Users and realms have a many-to-many relationship: a user can belong to many realms, and a realm can contain many users. `RealmUser` represents each membership. Every realm has exactly one owner, referenced by the required `OwnerId` foreign key. The owner relationship restricts physical deletion, preventing an owner account from being removed while a realm still references it. The account-deletion workflow must transfer ownership first.
+A `Realm` represents a community within Aether. Users and realms have a many-to-many relationship: a user can belong to many realms, and a realm can contain many users. `RealmUser` represents each membership. Every realm has exactly one owner, referenced by the required `OwnerId` foreign key. The owner foreign key uses Restrict, so the database blocks physical deletion while a realm still points to that account. Account deletion currently soft-deletes users. Aether does not have an ownership-transfer flow yet, so one will be needed before physical deletion is added.
 
 ### ApplicationUser
 
-`ApplicationUser` represents a user's account in Aether. A user can belong to many realms through `RealmUser`. The account supports soft deletion so historical records can retain their references to it. There is no global query filter, because some operations need to retrieve soft-deleted users when displaying historical data. The intended display for a deleted message author is “Deleted User”; that display behavior still needs to be implemented.
+`ApplicationUser` represents a user's account in Aether. A user can belong to many realms through `RealmUser`. The account supports soft deletion so historical records can retain their references to it. There is no global query filter because message history still needs to read soft-deleted users.
 
 ### RealmUser
 
@@ -34,7 +34,7 @@ A `Category` belongs to exactly one realm, and a realm can contain many categori
 
 ### TextChannel
 
-`TextChannel` represents a text-based communication channel. It inherits common properties and relationships from `BaseChannel` and adds text-specific data, including its messages. **Message operations currently check realm membership, but role-based channel permissions are yet to be enforced**
+`TextChannel` represents a text-based communication channel. It inherits common properties and relationships from `BaseChannel` and adds text-specific data, including its messages. MessageService checks ViewChannel before returning messages and SendMessages before creating one. PermissionService applies realm roles and channel overrides for both checks.
 
 ### VoiceChannel
 
@@ -42,12 +42,12 @@ A `Category` belongs to exactly one realm, and a realm can contain many categori
 
 ### Message
 
-A `Message` represents a message sent in a text channel. Each message belongs to a `TextChannel` and references the `ApplicationUser` who authored it. Messages retain their relationship with the original author when the account is soft-deleted, preserving historical records. The message query currently returns the stored username and profile picture; it still needs to display "Deleted User" for soft-deleted authors.
+A `Message` represents a message sent in a text channel. Each message belongs to a `TextChannel` and references the `ApplicationUser` who authored it. Messages retain their relationship with the original author when the account is soft-deleted, preserving historical records. MessageService displays a deleted author as “Deleted User” and returns no profile picture.
 
 ### Deletion
 
-Deleting a `Category` cascades to delete its associated `Channels`, which then cascades to delete their associated `Messages`. This is the current design choice, as channels cannot **_yet_** exist independently of their categories.
+Deleting a `Category` cascades to its channels. Deleting a text channel also deletes its messages. Channels currently must belong to a category.
 
-Deleting a `Realm` also cascades to its dependent entities, including categories, channels, messages, roles and their associated relationship records. This ensures that realm-owned data is removed when the realm is deleted.
+At the database level, deleting a Realm is configured to cascade to its categories, channels, messages, roles and relationship records. The app does not currently have a realm-deletion feature.
 `ApplicationUser` and `RealmUser` support soft deletion to preserve historical records and their relationships, preventing inconsistencies caused by physically removing records that are still referenced by other entities.
 All other dependent entities are physically deleted through the configured cascade deletion behavior.
